@@ -1,0 +1,2709 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LOG 603 WMS — Sistema de Gerenciamento de Armazém (1.132 Posições)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              dark: '#0f172a',
+              panel: '#1e293b',
+              accent: '#f59e0b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        max-width: 210mm;
+        margin: 0;
+        padding: 8mm;
+        background: #ffffff !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased selection:bg-amber-200 selection:text-slate-900">
+
+  <div id="app" class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Menu Lateral -->
+    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-40 w-72 bg-slate-900 text-slate-100 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out flex flex-col border-r border-slate-800">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-mono font-black flex items-center justify-center text-base shadow-md">
+            603
+          </div>
+          <div>
+            <h1 class="font-extrabold text-base tracking-tight text-white">LOG 603 WMS</h1>
+            <p class="text-[11px] text-slate-400 font-mono">1.132 Endereços • Seriais • Status</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1.5 rounded-lg" aria-label="Fechar menu">
+          ✕
+        </button>
+      </div>
+
+      <!-- Cartão do Operador Ativo -->
+      <div id="sidebar-user-card" class="px-4 py-3 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Operador Ativo</div>
+          <div id="sidebar-user-name" class="text-xs font-bold text-white truncate">Carlos Almeida</div>
+          <div id="sidebar-user-meta" class="text-[10px] font-mono text-amber-400 truncate">SUP-01 • Supervisor</div>
+        </div>
+        <button onclick="openLoginModal()" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-[11px] font-bold text-slate-200 transition">
+          Trocar
+        </button>
+      </div>
+
+      <!-- Navegação -->
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-sm">
+        <div class="px-3 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Operação</div>
+        <button data-nav="map" onclick="setView('map')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-left">
+          <span>🗺️</span> <span>Endereços do Galpão</span>
+        </button>
+        <button data-nav="dashboard" onclick="setView('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-left">
+          <span>📊</span> <span>Dashboard & Saldos</span>
+        </button>
+        <button data-nav="inbound" onclick="setView('inbound')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-left">
+          <span>📥</span> <span>Entrada de Material</span>
+        </button>
+        <button data-nav="move-status" onclick="setView('move-status')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-left">
+          <span>🔄</span> <span>Movimentação & Status</span>
+        </button>
+        <button data-nav="picking" onclick="setView('picking')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-left">
+          <span>🚚</span> <span>Expedição & Picking List</span>
+        </button>
+
+        <div class="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Controle & Cadastros</div>
+        <button data-nav="stock" onclick="setView('stock')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-left">
+          <span>📦</span> <span>Estoque por Lote / Série</span>
+        </button>
+        <button data-nav="history" onclick="setView('history')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-left">
+          <span>📜</span> <span>Histórico (Kardex)</span>
+        </button>
+        <button data-nav="users" onclick="setView('users')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-left">
+          <span>👤</span> <span>Usuários & Sessão</span>
+        </button>
+        <button data-nav="master-import" onclick="setView('master-import')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-left">
+          <span>📑</span> <span>Planilhas (Endereços / SKUs)</span>
+        </button>
+      </nav>
+
+      <!-- Rodapé do Menu -->
+      <div class="p-4 border-t border-slate-800 space-y-2 text-xs">
+        <div class="flex items-center justify-between text-slate-400">
+          <span>Base Local</span>
+          <span class="font-mono text-emerald-400">LOG 603 ATIVO</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="exportBackupJSON()" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition">
+            Salvar JSON
+          </button>
+          <button onclick="triggerImportBackupJSON()" class="px-2.5 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-semibold transition">
+            Importar JSON
+          </button>
+        </div>
+        <button onclick="resetDemoConfirm()" class="w-full px-2.5 py-2 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-200 font-medium transition">
+          Restaurar Base
+        </button>
+        <input id="import-json-input" type="file" accept=".json,application/json" onchange="handleImportBackupJSON(event)" class="hidden" />
+      </div>
+    </aside>
+
+    <!-- Backdrop Mobile -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="no-print fixed inset-0 z-30 bg-slate-950/60 hidden lg:hidden"></div>
+
+    <!-- Área Principal -->
+    <div class="flex-1 lg:pl-72 flex flex-col min-w-0">
+
+      <!-- Cabeçalho Superior -->
+      <header class="no-print sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700" aria-label="Abrir menu">
+            ☰
+          </button>
+          <div>
+            <h2 id="page-title" class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Endereços do Galpão</h2>
+            <p id="page-subtitle" class="text-xs text-slate-500">Planta de endereçamento LOG 603 (1.132 posições), ocupação, lotes e números de série</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-100 text-emerald-800" title="Material Pronto para Uso">MPU</span>
+          <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-blue-100 text-blue-800" title="Material para Conferência">MPC</span>
+          <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-indigo-100 text-indigo-800" title="Material para Instalação">MPI</span>
+          <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-200 text-slate-800" title="Material para Descarte">MPD</span>
+          <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-100 text-amber-800" title="Material para Quarentena">MPQ</span>
+          <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-rose-100 text-rose-800" title="Material Não Conforme">MNC</span>
+          <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-purple-100 text-purple-800" title="Material Triado">MTR</span>
+          <button onclick="openLoginModal()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-2 transition">
+            <span>👤</span>
+            <span id="topbar-user-label">SUP-01 • Carlos Almeida</span>
+          </button>
+          <button onclick="setView('inbound')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-xs transition">
+            + Nova Entrada
+          </button>
+        </div>
+      </header>
+
+      <!-- Notificações Toast -->
+      <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-md w-[calc(100%-2.5rem)]"></div>
+
+      <!-- Conteúdo Dinâmico -->
+      <main id="main-content" class="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto space-y-6"></main>
+
+    </div>
+  </div>
+
+  <!-- Modal de Inspeção de Endereço -->
+  <div id="location-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <div class="text-xs font-mono text-amber-400">INSPEÇÃO DE ENDEREÇO — LOG 603</div>
+          <h3 id="loc-modal-title" class="text-lg font-extrabold">A-A1-01-1-01</h3>
+        </div>
+        <button onclick="closeLocationModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg">✕</button>
+      </div>
+      <div id="loc-modal-body" class="p-6 overflow-y-auto space-y-4 text-sm"></div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="closeLocationModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold text-xs hover:bg-slate-800">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Login / Troca de Operador -->
+  <div id="login-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <div class="text-xs font-mono text-amber-400">CONTROLE DE ACESSO • LOG 603 WMS</div>
+          <h3 class="text-lg font-extrabold">Login e Troca de Operador</h3>
+        </div>
+        <button onclick="closeLoginModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg">✕</button>
+      </div>
+      <div id="login-modal-body" class="p-6 space-y-4 text-sm max-h-[82vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'log603_wms_state_v2_1132';
+
+    const STATUS_DEFS = {
+      MPU: {
+        code: 'MPU',
+        name: 'Material Pronto para Uso',
+        short: 'Pronto p/ Uso',
+        badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        dot: 'bg-emerald-500',
+        desc: 'Liberado para expedição e atendimento de pedidos padrão.'
+      },
+      MPC: {
+        code: 'MPC',
+        name: 'Material para Conferência',
+        short: 'P/ Conferência',
+        badge: 'bg-blue-100 text-blue-800 border-blue-200',
+        dot: 'bg-blue-500',
+        desc: 'Aguarda conferência física/documental antes da liberação.'
+      },
+      MPI: {
+        code: 'MPI',
+        name: 'Material para Instalação',
+        short: 'P/ Instalação',
+        badge: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        dot: 'bg-indigo-500',
+        desc: 'Destinado a projetos, obras ou frentes de instalação.'
+      },
+      MPD: {
+        code: 'MPD',
+        name: 'Material para Descarte',
+        short: 'P/ Descarte',
+        badge: 'bg-slate-200 text-slate-800 border-slate-300',
+        dot: 'bg-slate-600',
+        desc: 'Separado para descarte ou devolução controlada.'
+      },
+      MPQ: {
+        code: 'MPQ',
+        name: 'Material para Quarentena',
+        short: 'Quarentena',
+        badge: 'bg-amber-100 text-amber-800 border-amber-200',
+        dot: 'bg-amber-500',
+        desc: 'Retido temporariamente para análise técnica ou qualidade.'
+      },
+      MNC: {
+        code: 'MNC',
+        name: 'Material Não Conforme',
+        short: 'Não Conforme',
+        badge: 'bg-rose-100 text-rose-800 border-rose-200',
+        dot: 'bg-rose-500',
+        desc: 'Item avariado, divergente ou fora de especificação.'
+      },
+      MTR: {
+        code: 'MTR',
+        name: 'Material Triado',
+        short: 'Triado',
+        badge: 'bg-purple-100 text-purple-800 border-purple-200',
+        dot: 'bg-purple-500',
+        desc: 'Material triado e classificado para direcionamento ou armazenagem.'
+      }
+    };
+
+    const ALL_STATUSES = Object.keys(STATUS_DEFS);
+
+    // Gera exatamente as 1.132 posições oficiais do galpão LOG 603 no padrão ENDEREÇO | BLOCO | RUA | PRÉDIO | ANDAR | APTO
+    function generateOfficial1132Locations() {
+      const rows = [];
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const pushLoc = (block, street, building, floor, apt) => {
+        const bStr = pad2(building);
+        const fStr = String(floor);
+        const aStr = pad2(apt);
+        rows.push({
+          code: `${block}-${street}-${bStr}-${fStr}-${aStr}`,
+          block,
+          street,
+          building,
+          floor,
+          apt,
+          aisle: `BLOCO ${block} • RUA ${street}`,
+          level: `PRÉDIO ${building} • ANDAR ${floor} • APTO ${apt}`,
+          maxCapacity: 100,
+          blocked: false
+        });
+      };
+
+      for (let p = 1; p <= 41; p += 2) {
+        for (let a = 1; a <= 3; a++) {
+          pushLoc('A', 'A1', p, a, 1);
+        }
+      }
+
+      for (let p = 2; p <= 32; p += 2) {
+        for (let a = 1; a <= 3; a++) {
+          for (let ap = 1; ap <= 3; ap++) {
+            pushLoc('A', 'A2', p, a, ap);
+          }
+        }
+      }
+      for (let a = 1; a <= 3; a++) {
+        for (let ap = 1; ap <= 2; ap++) {
+          pushLoc('A', 'A2', 34, a, ap);
+        }
+      }
+
+      for (let p = 1; p <= 31; p += 2) {
+        for (let a = 1; a <= 3; a++) {
+          for (let ap = 1; ap <= 3; ap++) {
+            pushLoc('A', 'B1', p, a, ap);
+          }
+        }
+      }
+      for (let a = 1; a <= 3; a++) {
+        for (let ap = 1; ap <= 2; ap++) {
+          pushLoc('A', 'B1', 33, a, ap);
+        }
+      }
+
+      for (let p = 2; p <= 18; p += 2) {
+        for (let a = 1; a <= 4; a++) {
+          for (let ap = 1; ap <= 3; ap++) {
+            pushLoc('A', 'B2', p, a, ap);
+          }
+        }
+      }
+      for (let a = 1; a <= 4; a++) {
+        for (let ap = 1; ap <= 2; ap++) {
+          pushLoc('A', 'B2', 20, a, ap);
+        }
+      }
+
+      for (let p = 1; p <= 15; p += 2) {
+        for (let a = 1; a <= 4; a++) {
+          for (let ap = 1; ap <= 3; ap++) {
+            pushLoc('A', 'C1', p, a, ap);
+          }
+        }
+      }
+      for (let a = 1; a <= 7; a++) {
+        for (let ap = 1; ap <= 3; ap++) {
+          pushLoc('A', 'C1', 17, a, ap);
+        }
+      }
+      for (let p = 19; p <= 39; p += 2) {
+        for (let a = 1; a <= 4; a++) {
+          for (let ap = 1; ap <= 2; ap++) {
+            pushLoc('A', 'C1', p, a, ap);
+          }
+        }
+      }
+
+      for (let p = 2; p <= 28; p += 2) {
+        for (let a = 1; a <= 3; a++) {
+          for (let ap = 1; ap <= 3; ap++) {
+            pushLoc('A', 'C2', p, a, ap);
+          }
+        }
+      }
+      for (let p = 30; p <= 34; p += 2) {
+        for (let a = 1; a <= 4; a++) {
+          for (let ap = 1; ap <= 2; ap++) {
+            pushLoc('A', 'C2', p, a, ap);
+          }
+        }
+      }
+
+      for (let p = 1; p <= 15; p += 2) {
+        for (let a = 1; a <= 3; a++) {
+          for (let ap = 1; ap <= 3; ap++) {
+            pushLoc('A', 'D1', p, a, ap);
+          }
+        }
+      }
+      for (let p = 17; p <= 29; p += 2) {
+        for (let a = 1; a <= 5; a++) {
+          for (let ap = 1; ap <= 3; ap++) {
+            pushLoc('A', 'D1', p, a, ap);
+          }
+        }
+      }
+
+      for (let p = 2; p <= 40; p += 2) {
+        for (let a = 1; a <= 3; a++) {
+          for (let ap = 1; ap <= 2; ap++) {
+            pushLoc('A', 'D2', p, a, ap);
+          }
+        }
+      }
+
+      pushLoc('A', 'D2', 42, 1, 1);
+      return rows;
+    }
+
+    const OFFICIAL_1132_LOCATIONS = generateOfficial1132Locations();
+
+    const state = {
+      currentView: 'map',
+      users: [],
+      currentUser: null,
+      locations: [],
+      products: [],
+      lots: [],
+      history: [],
+      pickingLists: [],
+      draftPicking: []
+    };
+
+    function getDefaultUsers() {
+      return [
+        { id: 'USR-01', badge: 'SUP-01', name: 'Carlos Almeida', role: 'Supervisor', pin: '1234', active: true },
+        { id: 'USR-02', badge: 'CON-02', name: 'Mariana Souza', role: 'Conferente', pin: '2222', active: true },
+        { id: 'USR-03', badge: 'OP-101', name: 'João Pereira', role: 'Operador', pin: '1111', active: true },
+        { id: 'USR-04', badge: 'OP-102', name: 'Fernanda Lima', role: 'Operador', pin: '3333', active: true }
+      ];
+    }
+
+    function getDefaultData() {
+      const now = new Date();
+      const fmt = (minsAgo) => new Date(now.getTime() - minsAgo * 60000).toLocaleString('pt-BR');
+      const baseUser = { badge: 'SUP-01', name: 'Carlos Almeida' };
+
+      return {
+        currentView: 'map',
+        users: getDefaultUsers(),
+        currentUser: getDefaultUsers()[0],
+        locations: OFFICIAL_1132_LOCATIONS.map(l => ({ ...l })),
+        products: [
+          {
+            sku: 'CABO-DROP-1FO-1KM',
+            name: 'Cabo Drop Óptico 1 Fibra SM G.657A 1km (Bobina)',
+            unit: 'BOB',
+            requiresSerial: false,
+            maxPerPallet: 24,
+            category: 'Cabeamento'
+          },
+          {
+            sku: 'ONT-WIFI6-AX3000',
+            name: 'ONU / ONT Dual Band Wi-Fi 6 AX3000 GPON',
+            unit: 'UN',
+            requiresSerial: true,
+            maxPerPallet: 40,
+            category: 'Ativos de Rede'
+          },
+          {
+            sku: 'SW-GER-24P-POE',
+            name: 'Switch Gerenciável 24 Portas Gigabit PoE+ 370W',
+            unit: 'UN',
+            requiresSerial: true,
+            maxPerPallet: 15,
+            category: 'Infraestrutura'
+          },
+          {
+            sku: 'CX-EMENDA-OPT-24F',
+            name: 'Caixa de Emenda Óptica 24 Fusões IP68',
+            unit: 'UN',
+            requiresSerial: false,
+            maxPerPallet: 30,
+            category: 'Externo'
+          }
+        ],
+        lots: [
+          {
+            id: 'LOT-1001',
+            sku: 'CABO-DROP-1FO-1KM',
+            location: 'A-A1-01-1-01',
+            qty: 18,
+            status: 'MPU',
+            serials: [],
+            updatedAt: fmt(140)
+          },
+          {
+            id: 'LOT-1002',
+            sku: 'CABO-DROP-1FO-1KM',
+            location: 'A-A1-01-2-01',
+            qty: 6,
+            status: 'MPC',
+            serials: [],
+            updatedAt: fmt(95)
+          },
+          {
+            id: 'LOT-1003',
+            sku: 'ONT-WIFI6-AX3000',
+            location: 'A-A2-02-1-01',
+            qty: 5,
+            status: 'MPU',
+            serials: ['SN-ONT-9001', 'SN-ONT-9002', 'SN-ONT-9003', 'SN-ONT-9004', 'SN-ONT-9005'],
+            updatedAt: fmt(80)
+          },
+          {
+            id: 'LOT-1004',
+            sku: 'ONT-WIFI6-AX3000',
+            location: 'A-A2-02-1-02',
+            qty: 3,
+            status: 'MPC',
+            serials: ['SN-ONT-9006', 'SN-ONT-9007', 'SN-ONT-9008'],
+            updatedAt: fmt(65)
+          },
+          {
+            id: 'LOT-1005',
+            sku: 'ONT-WIFI6-AX3000',
+            location: 'A-D2-42-1-01',
+            qty: 2,
+            status: 'MNC',
+            serials: ['SN-ONT-9098', 'SN-ONT-9099'],
+            updatedAt: fmt(40)
+          },
+          {
+            id: 'LOT-1006',
+            sku: 'SW-GER-24P-POE',
+            location: 'A-B1-01-1-01',
+            qty: 4,
+            status: 'MPI',
+            serials: ['SN-SW-4410', 'SN-SW-4411', 'SN-SW-4412', 'SN-SW-4413'],
+            updatedAt: fmt(25)
+          }
+        ],
+        history: [
+          {
+            id: 'MOV-9001',
+            timestamp: fmt(140),
+            type: 'ENTRADA',
+            sku: 'CABO-DROP-1FO-1KM',
+            fromLoc: '-',
+            toLoc: 'A-A1-01-1-01',
+            qty: 18,
+            statusAfter: 'MPU',
+            serials: [],
+            user: `${baseUser.badge} — ${baseUser.name}`,
+            note: 'NF: 48120 • Carga inicial LOG 603 (1.132 posições)'
+          },
+          {
+            id: 'MOV-9002',
+            timestamp: fmt(95),
+            type: 'ENTRADA',
+            sku: 'CABO-DROP-1FO-1KM',
+            fromLoc: '-',
+            toLoc: 'A-A1-01-2-01',
+            qty: 6,
+            statusAfter: 'MPC',
+            serials: [],
+            user: `${baseUser.badge} — ${baseUser.name}`,
+            note: 'Bobinas aguardando conferência'
+          },
+          {
+            id: 'MOV-9003',
+            timestamp: fmt(80),
+            type: 'ENTRADA',
+            sku: 'ONT-WIFI6-AX3000',
+            fromLoc: '-',
+            toLoc: 'A-A2-02-1-01',
+            qty: 5,
+            statusAfter: 'MPU',
+            serials: ['SN-ONT-9001', 'SN-ONT-9002', 'SN-ONT-9003', 'SN-ONT-9004', 'SN-ONT-9005'],
+            user: `${baseUser.badge} — ${baseUser.name}`,
+            note: 'Lote serializado conferido'
+          },
+          {
+            id: 'MOV-9004',
+            timestamp: fmt(40),
+            type: 'ENTRADA',
+            sku: 'ONT-WIFI6-AX3000',
+            fromLoc: '-',
+            toLoc: 'A-D2-42-1-01',
+            qty: 2,
+            statusAfter: 'MNC',
+            serials: ['SN-ONT-9098', 'SN-ONT-9099'],
+            user: `${baseUser.badge} — ${baseUser.name}`,
+            note: 'Segregado por não conformidade'
+          }
+        ],
+        pickingLists: [],
+        draftPicking: []
+      };
+    }
+
+    function ensureSpreadsheetLocations() {
+      if (!Array.isArray(state.locations)) {
+        state.locations = [];
+      }
+      const existing = new Set(state.locations.map(l => l.code));
+      OFFICIAL_1132_LOCATIONS.forEach(loc => {
+        if (!existing.has(loc.code)) {
+          state.locations.push({ ...loc });
+        }
+      });
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          users: state.users,
+          currentUser: state.currentUser,
+          locations: state.locations,
+          products: state.products,
+          lots: state.lots,
+          history: state.history,
+          pickingLists: state.pickingLists,
+          draftPicking: state.draftPicking
+        }));
+      } catch (err) {
+        console.error('Erro ao salvar estado:', err);
+      }
+    }
+
+    function loadState() {
+      const fallback = getDefaultData();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          Object.assign(state, fallback);
+          ensureSpreadsheetLocations();
+          saveState();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        state.users = Array.isArray(parsed.users) && parsed.users.length ? parsed.users : fallback.users;
+        state.currentUser = parsed.currentUser || state.users[0];
+        state.locations = Array.isArray(parsed.locations) && parsed.locations.length ? parsed.locations : fallback.locations;
+        state.products = Array.isArray(parsed.products) && parsed.products.length ? parsed.products : fallback.products;
+        state.lots = Array.isArray(parsed.lots) ? parsed.lots : fallback.lots;
+        state.history = Array.isArray(parsed.history) ? parsed.history : fallback.history;
+        state.pickingLists = Array.isArray(parsed.pickingLists) ? parsed.pickingLists : [];
+        state.draftPicking = Array.isArray(parsed.draftPicking) ? parsed.draftPicking : [];
+        state.currentView = 'map';
+        ensureSpreadsheetLocations();
+      } catch (err) {
+        console.error('Erro ao carregar dados salvos, restaurando base:', err);
+        Object.assign(state, fallback);
+        ensureSpreadsheetLocations();
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+        error: 'bg-rose-900 text-rose-50 border-rose-700',
+        warning: 'bg-amber-900 text-amber-50 border-amber-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium flex items-start justify-between gap-3 ${styles[type] || styles.info}`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span><button onclick="this.parentElement.remove()" class="text-xs opacity-75 hover:opacity-100">✕</button>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        if (el.parentElement) el.remove();
+      }, 4500);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getCurrentUserLabel() {
+      const u = state.currentUser || { badge: 'OP-00', name: 'Operador não identificado' };
+      return `${u.badge} — ${u.name}`;
+    }
+
+    function getProduct(sku) {
+      const clean = String(sku || '').trim().toUpperCase();
+      return state.products.find(p => String(p.sku || '').trim().toUpperCase() === clean) || null;
+    }
+
+    function getLocation(code) {
+      return state.locations.find(l => l.code === code) || null;
+    }
+
+    function getLocationQty(locCode) {
+      return state.lots
+        .filter(l => l.location === locCode)
+        .reduce((sum, l) => sum + Number(l.qty || 0), 0);
+    }
+
+    function getLocationLots(locCode) {
+      return state.lots.filter(l => l.location === locCode && Number(l.qty) > 0);
+    }
+
+    function getAllUsedSerials(excludeLotId = null) {
+      const set = new Set();
+      state.lots.forEach(l => {
+        if (excludeLotId && l.id === excludeLotId) return;
+        (l.serials || []).forEach(sn => set.add(String(sn).trim().toUpperCase()));
+      });
+      return set;
+    }
+
+    function parseSerials(rawText) {
+      if (!rawText) return [];
+      return rawText
+        .split(/[\n,;|\t]+/)
+        .map(s => s.trim().toUpperCase())
+        .filter(Boolean);
+    }
+
+    function validatePalletNorm(sku, locCode, addQty) {
+      const prod = getProduct(sku);
+      const loc = getLocation(locCode);
+      if (!loc) return { ok: false, msg: `Endereço ${locCode} não cadastrado na planta LOG 603.` };
+      if (loc.blocked) return { ok: false, msg: `Endereço ${locCode} está BLOQUEADO para movimentação/armazenagem.` };
+
+      const currentQty = getLocationQty(locCode);
+      const maxByNorm = prod && Number(prod.maxPerPallet) > 0 ? Number(prod.maxPerPallet) : Number(loc.maxCapacity || 100);
+      const limit = Math.min(maxByNorm, Number(loc.maxCapacity || maxByNorm));
+
+      if (currentQty + Number(addQty) > limit) {
+        return {
+          ok: false,
+          msg: `Norma de paletização excedida em ${locCode}: atual ${currentQty} + entrada ${addQty} > limite ${limit} (${prod ? `máx ${prod.maxPerPallet}/palete` : `cap ${loc.maxCapacity}`}).`
+        };
+      }
+      return { ok: true, limit };
+    }
+
+    function addHistoryEntry(entry) {
+      state.history.unshift({
+        id: 'MOV-' + Math.floor(100000 + Math.random() * 900000),
+        timestamp: new Date().toLocaleString('pt-BR'),
+        user: getCurrentUserLabel(),
+        ...entry
+      });
+      if (state.history.length > 1500) {
+        state.history = state.history.slice(0, 1500);
+      }
+    }
+
+    function upsertLot({ sku, location, qty, status, serials = [] }) {
+      const cleanSerials = (serials || []).map(s => String(s).trim().toUpperCase()).filter(Boolean);
+      const existing = state.lots.find(l => l.sku === sku && l.location === location && l.status === status);
+      const nowStr = new Date().toLocaleString('pt-BR');
+
+      if (existing) {
+        existing.qty = Number(existing.qty) + Number(qty);
+        if (cleanSerials.length > 0) {
+          existing.serials = Array.from(new Set([...(existing.serials || []), ...cleanSerials]));
+        }
+        existing.updatedAt = nowStr;
+        return existing;
+      } else {
+        const newLot = {
+          id: 'LOT-' + Math.floor(10000 + Math.random() * 90000),
+          sku,
+          location,
+          qty: Number(qty),
+          status,
+          serials: cleanSerials,
+          updatedAt: nowStr
+        };
+        state.lots.push(newLot);
+        return newLot;
+      }
+    }
+
+    function cleanEmptyLots() {
+      state.lots = state.lots.filter(l => Number(l.qty) > 0);
+    }
+
+    function toggleSidebar() {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (!sb || !bd) return;
+      const isHidden = sb.classList.contains('-translate-x-full');
+      if (isHidden) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function setView(viewName) {
+      state.currentView = viewName;
+      updateUserChrome();
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === viewName;
+        btn.classList.toggle('bg-amber-500', active);
+        btn.classList.toggle('text-slate-950', active);
+        btn.classList.toggle('font-bold', active);
+        btn.classList.toggle('text-slate-300', !active);
+        btn.classList.toggle('hover:bg-slate-800', !active);
+      });
+
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (sb && bd && window.innerWidth < 1024) {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+
+      renderCurrentView();
+    }
+
+    function updateUserChrome() {
+      const u = state.currentUser || { badge: 'OP-00', name: 'Operador', role: 'Operador' };
+      const nameEl = document.getElementById('sidebar-user-name');
+      const metaEl = document.getElementById('sidebar-user-meta');
+      const topEl = document.getElementById('topbar-user-label');
+      if (nameEl) nameEl.textContent = u.name;
+      if (metaEl) metaEl.textContent = `${u.badge} • ${u.role}`;
+      if (topEl) topEl.textContent = `${u.badge} • ${u.name}`;
+    }
+
+    function openLoginModal() {
+      const modal = document.getElementById('login-modal');
+      const body = document.getElementById('login-modal-body');
+      if (!modal || !body) return;
+
+      const activeId = state.currentUser ? state.currentUser.id : '';
+      body.innerHTML = `
+        <p class="text-xs text-slate-600">Selecione o operador que irá executar as próximas operações no <strong>LOG 603 WMS</strong>. O nome e a matrícula ficam gravados no histórico (Kardex).</p>
+        <div class="space-y-2">
+          ${state.users.filter(u => u.active !== false).map(u => {
+            const isCurr = u.id === activeId;
+            return `
+              <div class="p-3 rounded-xl border ${isCurr ? 'border-amber-400 bg-amber-50/60' : 'border-slate-200 bg-slate-50'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-slate-900 text-sm">${escapeHtml(u.name)} ${isCurr ? '<span class="ml-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-mono">ATIVO</span>' : ''}</div>
+                  <div class="text-xs font-mono text-slate-500">${escapeHtml(u.badge)} • ${escapeHtml(u.role)}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="password" id="pin-input-${escapeHtml(u.id)}" placeholder="PIN (${escapeHtml(u.pin || '----')})" maxlength="6" class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono" />
+                  <button onclick="loginWithUser('${escapeHtml(u.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-white text-xs font-bold transition">
+                    Entrar
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="pt-2 border-t border-slate-200 flex justify-between items-center text-xs">
+          <button onclick="closeLoginModal(); setView('users');" class="text-amber-700 hover:underline font-bold">
+            + Gerenciar ou cadastrar operadores
+          </button>
+          <button onclick="closeLoginModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-semibold">
+            Fechar
+          </button>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLoginModal() {
+      const modal = document.getElementById('login-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function loginWithUser(userId) {
+      const user = state.users.find(u => u.id === userId);
+      if (!user) return;
+      const pinEl = document.getElementById(`pin-input-${userId}`);
+      const enteredPin = pinEl ? pinEl.value.trim() : '';
+      if (user.pin && enteredPin && enteredPin !== String(user.pin)) {
+        showToast('PIN incorreto para este operador.', 'error');
+        return;
+      }
+      state.currentUser = user;
+      saveState();
+      updateUserChrome();
+      closeLoginModal();
+      showToast(`Sessão iniciada como ${user.badge} — ${user.name}.`, 'success');
+      renderCurrentView();
+    }
+
+    function openLocationModal(locCode) {
+      const loc = getLocation(locCode);
+      if (!loc) return;
+      const modal = document.getElementById('location-modal');
+      const title = document.getElementById('loc-modal-title');
+      const body = document.getElementById('loc-modal-body');
+      if (!modal || !title || !body) return;
+
+      const lots = getLocationLots(locCode);
+      const totalQty = lots.reduce((s, l) => s + Number(l.qty), 0);
+      const coordText = `Bloco ${loc.block || '-'} • Rua ${loc.street || '-'} • Prédio ${loc.building || '-'} • Andar ${loc.floor || '-'} • Apto ${loc.apt || '-'}`;
+
+      title.textContent = `${loc.code} (${coordText})`;
+      body.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
+          <div><span class="text-slate-400 block">Situação</span><strong class="${loc.blocked ? 'text-rose-600' : 'text-emerald-700'}">${loc.blocked ? 'BLOQUEADO' : 'LIBERADO'}</strong></div>
+          <div><span class="text-slate-400 block">Saldo Atual</span><strong class="font-mono text-slate-900">${totalQty} un/vol</strong></div>
+          <div><span class="text-slate-400 block">Coordenada</span><strong class="font-mono text-slate-900">${escapeHtml(coordText)}</strong></div>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-slate-900 mb-2">Lotes Armazenados neste Endereço (${lots.length})</h4>
+          ${lots.length === 0 ? `
+            <div class="p-6 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-xs">
+              Endereço vazio no momento.
+            </div>
+          ` : `
+            <div class="space-y-2.5">
+              ${lots.map(l => {
+                const prod = getProduct(l.sku);
+                const st = STATUS_DEFS[l.status] || { code: l.status, name: l.status, badge: 'bg-slate-100 text-slate-800' };
+                return `
+                  <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span class="font-mono font-extrabold text-slate-900">${escapeHtml(l.sku)}</span>
+                        <span class="text-xs text-slate-600 ml-1">${escapeHtml(prod ? prod.name : '')}</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border ${st.badge}" title="${escapeHtml(st.name)}">${escapeHtml(l.status)}</span>
+                        <span class="font-mono font-extrabold text-sm text-slate-900">${l.qty} ${escapeHtml(prod ? prod.unit : 'UN')}</span>
+                      </div>
+                    </div>
+                    ${l.serials && l.serials.length ? `
+                      <div class="pt-1.5 border-t border-slate-100 text-[11px] font-mono text-slate-600 flex flex-wrap gap-1.5">
+                        <span class="font-sans font-semibold text-slate-500">Seriais:</span>
+                        ${l.serials.map(sn => `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800">${escapeHtml(sn)}</span>`).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLocationModal() {
+      const modal = document.getElementById('location-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderCurrentView() {
+      const main = document.getElementById('main-content');
+      const titleEl = document.getElementById('page-title');
+      const subEl = document.getElementById('page-subtitle');
+      if (!main) return;
+
+      const meta = {
+        map: ['Endereços do Galpão', `Planta de endereçamento LOG 603 (${state.locations.length} posições), ocupação, lotes e números de série`],
+        dashboard: ['Dashboard & Saldos', 'Visão consolidada por status (MPU, MPC, MPI, MPD, MPQ, MNC, MTR) e normas'],
+        inbound: ['Entrada de Material', 'Cadastro único de produto, busca por código, NF ou GRM e endereçamento manual/automático'],
+        'move-status': ['Movimentação & Troca de Status', 'Transferência entre endereços e alteração de status de lotes/seriais'],
+        picking: ['Expedição & Picking List', 'Montagem de pedidos e emissão de Picking List em padrão folha A4'],
+        stock: ['Estoque por Lote / Série', 'Consulta detalhada de saldos, múltiplos status e números de série'],
+        history: ['Histórico (Kardex)', 'Rastreabilidade completa de entradas, saídas, movimentos e operadores'],
+        users: ['Usuários & Sessão', 'Controle de operadores, PINs e auditoria de movimentações'],
+        'master-import': ['Planilhas (Endereços / SKUs)', 'Grade de 30 linhas e importação CSV para endereços e normas de paletização']
+      };
+
+      const info = meta[state.currentView] || meta.map;
+      if (titleEl) titleEl.textContent = info[0];
+      if (subEl) subEl.textContent = info[1];
+
+      try {
+        switch (state.currentView) {
+          case 'map':
+            renderMapView(main);
+            break;
+          case 'dashboard':
+            renderDashboardView(main);
+            break;
+          case 'inbound':
+            renderInboundView(main);
+            break;
+          case 'move-status':
+            renderMoveStatusView(main);
+            break;
+          case 'picking':
+            renderPickingView(main);
+            break;
+          case 'stock':
+            renderStockView(main);
+            break;
+          case 'history':
+            renderHistoryView(main);
+            break;
+          case 'users':
+            renderUsersView(main);
+            break;
+          case 'master-import':
+            renderMasterImportView(main);
+            break;
+          default:
+            renderMapView(main);
+        }
+      } catch (err) {
+        console.error('Erro ao renderizar tela:', err);
+        main.innerHTML = `<div class="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">Ocorreu um erro ao carregar esta tela: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderMapView(container) {
+      const aisles = Array.from(new Set(state.locations.map(l => l.aisle)));
+      const totalLocs = state.locations.length;
+      const blockedLocs = state.locations.filter(l => l.blocked).length;
+      const occupiedLocs = state.locations.filter(l => getLocationQty(l.code) > 0).length;
+      const freeLocs = state.locations.filter(l => !l.blocked && getLocationQty(l.code) === 0).length;
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <div class="text-xs font-semibold text-slate-500">Total de Endereços</div>
+            <div class="text-2xl font-mono font-extrabold text-slate-900 mt-1">${totalLocs}</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <div class="text-xs font-semibold text-slate-500">Ocupados</div>
+            <div class="text-2xl font-mono font-extrabold text-amber-600 mt-1">${occupiedLocs}</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <div class="text-xs font-semibold text-slate-500">Livres</div>
+            <div class="text-2xl font-mono font-extrabold text-emerald-600 mt-1">${freeLocs}</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <div class="text-xs font-semibold text-slate-500">Bloqueados</div>
+            <div class="text-2xl font-mono font-extrabold text-rose-600 mt-1">${blockedLocs}</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="map-search" type="text" oninput="filterMapCards()" placeholder="Buscar endereço ou SKU..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm w-56" />
+            <select id="map-status-filter" onchange="filterMapCards()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
+              <option value="">Todos os Status</option>
+              ${ALL_STATUSES.map(st => `<option value="${st}">${st} — ${STATUS_DEFS[st].short}</option>`).join('')}
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="setView('master-import')" class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-bold text-slate-700">
+              + Importar / Editar Endereços
+            </button>
+          </div>
+        </div>
+
+        <div id="map-aisles" class="space-y-6">
+          ${aisles.map(aisle => {
+            const locs = state.locations.filter(l => l.aisle === aisle);
+            return `
+              <section class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-600">CORREDOR / ÁREA</span>
+                    <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(aisle)}</h3>
+                  </div>
+                  <span class="text-xs font-mono text-slate-500">${locs.length} posições</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                  ${locs.map(loc => {
+                    const lots = getLocationLots(loc.code);
+                    const totalQty = lots.reduce((s, l) => s + Number(l.qty), 0);
+                    const statusesHere = Array.from(new Set(lots.map(l => l.status)));
+                    const skuSummary = lots.map(l => `${l.sku} (${l.qty} ${l.status})`).join(' • ');
+
+                    let borderStyle = 'border-slate-200 bg-slate-50/70 hover:border-slate-400';
+                    let badgeText = '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800">LIVRE</span>';
+                    if (loc.blocked) {
+                      borderStyle = 'border-rose-300 bg-rose-50/70 hover:border-rose-400';
+                      badgeText = '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-200 text-rose-900">BLOQUEADO</span>';
+                    } else if (totalQty > 0) {
+                      borderStyle = 'border-amber-300 bg-amber-50/40 hover:border-amber-500';
+                      badgeText = `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-200 text-amber-950">${totalQty} ITENS</span>`;
+                    }
+
+                    return `
+                      <button
+                        type="button"
+                        onclick="openLocationModal('${escapeHtml(loc.code)}')"
+                        data-loc-card="1"
+                        data-loc-text="${escapeHtml((loc.code + ' ' + (loc.block || '') + ' ' + (loc.street || '') + ' ' + loc.aisle + ' ' + skuSummary).toLowerCase())}"
+                        data-loc-statuses="${escapeHtml(statusesHere.join(','))}"
+                        class="text-left p-4 rounded-xl border ${borderStyle} transition flex flex-col justify-between gap-2.5 shadow-2xs"
+                      >
+                        <div class="flex items-center justify-between gap-2 w-full">
+                          <span class="font-mono font-extrabold text-sm text-slate-900">${escapeHtml(loc.code)}</span>
+                          ${badgeText}
+                        </div>
+
+                        <div class="text-xs text-slate-600 min-h-[2.25rem]">
+                          ${lots.length === 0
+                            ? `<span class="text-slate-400 italic">${loc.blocked ? 'Posição bloqueada' : 'Sem material alocado'}</span>`
+                            : `<div class="line-clamp-2 font-medium text-slate-700">${escapeHtml(skuSummary)}</div>`
+                          }
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-200/70 text-[10px] font-mono text-slate-500 w-full">
+                          <span>B:${escapeHtml(loc.block || '-')} R:${escapeHtml(loc.street || '-')} P:${escapeHtml(loc.building || '-')} A:${escapeHtml(loc.floor || '-')} Ap:${escapeHtml(loc.apt || '-')}</span>
+                          <span>${statusesHere.length ? statusesHere.join(' / ') : 'VAZIO'}</span>
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </section>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function filterMapCards() {
+      const q = (document.getElementById('map-search')?.value || '').trim().toLowerCase();
+      const st = (document.getElementById('map-status-filter')?.value || '').trim();
+      document.querySelectorAll('[data-loc-card="1"]').forEach(card => {
+        const txt = card.getAttribute('data-loc-text') || '';
+        const sts = (card.getAttribute('data-loc-statuses') || '').split(',').filter(Boolean);
+        const matchQ = !q || txt.includes(q);
+        const matchSt = !st || sts.includes(st);
+        card.classList.toggle('hidden', !(matchQ && matchSt));
+      });
+    }
+
+    function renderDashboardView(container) {
+      const totalQty = state.lots.reduce((s, l) => s + Number(l.qty || 0), 0);
+      const totalSerials = state.lots.reduce((s, l) => s + (l.serials ? l.serials.length : 0), 0);
+      const qtyByStatus = {};
+      ALL_STATUSES.forEach(s => { qtyByStatus[s] = 0; });
+      state.lots.forEach(l => {
+        qtyByStatus[l.status] = (qtyByStatus[l.status] || 0) + Number(l.qty || 0);
+      });
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs font-semibold text-slate-500">Saldo Total em Estoque</div>
+            <div class="text-3xl font-mono font-extrabold text-slate-900 mt-1">${totalQty}</div>
+            <div class="text-xs text-slate-400 mt-1">${state.lots.length} lotes ativos em ${state.locations.length} endereços</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs font-semibold text-slate-500">Números de Série Rastreados</div>
+            <div class="text-3xl font-mono font-extrabold text-indigo-600 mt-1">${totalSerials}</div>
+            <div class="text-xs text-slate-400 mt-1">Rastreabilidade unitária ativa</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs font-semibold text-slate-500">Movimentações no Kardex</div>
+            <div class="text-3xl font-mono font-extrabold text-amber-600 mt-1">${state.history.length}</div>
+            <div class="text-xs text-slate-400 mt-1">Com registro de operador</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <h3 class="text-base font-extrabold text-slate-900">Distribuição de Saldo por Status</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            ${ALL_STATUSES.map(code => {
+              const def = STATUS_DEFS[code];
+              return `
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="px-2.5 py-0.5 rounded-md font-mono font-extrabold text-xs border ${def.badge}">${code}</span>
+                    <span class="font-mono font-extrabold text-lg text-slate-900">${qtyByStatus[code] || 0}</span>
+                  </div>
+                  <div class="text-xs font-bold text-slate-800">${escapeHtml(def.name)}</div>
+                  <p class="text-[11px] text-slate-500 leading-snug">${escapeHtml(def.desc)}</p>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInboundView(container) {
+      container.innerHTML = `
+        <div class="space-y-6">
+          <!-- Cadastro Prévio de Produto (Uma Vez Só) -->
+          <form onsubmit="handleRegisterCatalogProduct(event)" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-mono font-extrabold uppercase tracking-wider text-amber-600">BASE DE PRODUTOS • CADASTRO ÚNICO</span>
+                <h3 class="text-base font-extrabold text-slate-900">Cadastrar Produto (Código, Descrição e Norma)</h3>
+              </div>
+              <span class="text-xs font-mono text-slate-500">${state.products.length} produto(s) na base</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Código do Produto</label>
+                <input id="cat-sku" type="text" required placeholder="Ex.: ONT-AX3000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono uppercase" />
+              </div>
+              <div class="lg:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Descrição do Produto</label>
+                <input id="cat-name" type="text" required placeholder="Ex.: ONU / ONT Dual Band Wi-Fi 6" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Norma Máx/Palete</label>
+                <input id="cat-norm" type="number" min="1" value="30" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+              </div>
+              <div class="flex items-end">
+                <button type="submit" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
+                  + Salvar Produto
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form onsubmit="handleInboundSubmit(event)" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-extrabold text-slate-900">Registrar Entrada e Endereçamento</h3>
+                <span class="text-[11px] font-mono font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
+                  MANUAL OU AUTOMÁTICO
+                </span>
+              </div>
+
+              <!-- Seletor de Modo: Manual vs Endereçar Sozinho (Automático) -->
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="text-xs font-bold text-slate-800">Como deseja endereçar este material?</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-300 bg-white cursor-pointer hover:border-amber-400 transition">
+                    <input type="radio" name="inb-addr-mode" id="inb-mode-manual" value="manual" checked onchange="toggleInboundAddressMode()" class="mt-0.5 accent-amber-500" />
+                    <div>
+                      <div class="text-xs font-extrabold text-slate-900">Endereçar Manualmente</div>
+                      <div class="text-[11px] text-slate-500">Você escolhe o endereço exato na planta do galpão.</div>
+                    </div>
+                  </label>
+                  <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-300 bg-white cursor-pointer hover:border-amber-400 transition">
+                    <input type="radio" name="inb-addr-mode" id="inb-mode-auto" value="auto" onchange="toggleInboundAddressMode()" class="mt-0.5 accent-amber-500" />
+                    <div>
+                      <div class="text-xs font-extrabold text-slate-900">Endereçar Sozinho (Automático)</div>
+                      <div class="text-[11px] text-slate-500">O WMS busca endereço livre conforme a norma.</div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Código do Produto (SKU)</label>
+                  <input id="inb-sku" list="catalog-sku-datalist" type="text" oninput="lookupInboundProductByCode()" required placeholder="Digite ou escolha o código..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono uppercase bg-white" />
+                  <datalist id="catalog-sku-datalist">
+                    ${state.products.map(p => `<option value="${escapeHtml(p.sku)}">${escapeHtml(p.name)}</option>`).join('')}
+                  </datalist>
+                  <p id="inb-product-feedback" class="mt-1.5 text-[11px] font-medium text-slate-500">
+                    Digite o código para puxar a descrição e norma cadastradas.
+                  </p>
+                </div>
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="block text-xs font-bold text-slate-700">Endereço Destino (LOG 603)</label>
+                    <button type="button" onclick="refreshInboundAutoSuggestion(true)" class="text-[11px] font-bold text-amber-700 hover:underline">
+                      Sugerir Vaga Livre
+                    </button>
+                  </div>
+                  <select id="inb-loc" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-mono">
+                    ${state.locations.map(l => `<option value="${escapeHtml(l.code)}" ${l.blocked ? 'disabled' : ''}>${escapeHtml(l.code)} (${escapeHtml(l.aisle)}) ${l.blocked ? '[BLOQUEADO]' : ''}</option>`).join('')}
+                  </select>
+                  <p id="inb-auto-preview" class="hidden mt-1.5 text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5"></p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Quantidade</label>
+                  <input id="inb-qty" type="number" min="1" value="1" oninput="refreshInboundAutoSuggestion()" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Status Inicial do Lote</label>
+                  <select id="inb-status" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-mono">
+                    ${ALL_STATUSES.map(st => `<option value="${st}" ${st === 'MPC' ? 'selected' : ''}>${st} — ${STATUS_DEFS[st].name}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-xs font-bold text-slate-700">Números de Série (um por linha ou separados por vírgula)</label>
+                  <span id="inb-serial-badge" class="text-[11px] font-mono font-bold"></span>
+                </div>
+                <textarea id="inb-serials" rows="3" placeholder="Ex.: SN-ONT-9101, SN-ONT-9102" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"></textarea>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Documento</label>
+                  <select id="inb-doc-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white">
+                    <option value="NF">NF</option>
+                    <option value="GRM">GRM</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Número da NF ou GRM / Observação</label>
+                  <input id="inb-note" type="text" placeholder="Ex.: 55210 • Recebimento fornecedor" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+              </div>
+
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition">
+                Confirmar Entrada no Estoque
+              </button>
+            </form>
+
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 space-y-3 h-fit">
+              <h4 class="font-extrabold text-slate-900 text-sm">Regras Aplicadas na Entrada</h4>
+              <ul class="text-xs text-slate-600 space-y-2 list-disc pl-4 leading-relaxed">
+                <li><strong>Cadastro Único de Produto:</strong> cadastre o produto uma vez acima; na entrada basta digitar o código para puxar os dados automaticamente.</li>
+                <li><strong>Produto Não Cadastrado:</strong> se o código não estiver na base, o sistema avisa para cadastrar o produto primeiro.</li>
+                <li><strong>NF ou GRM:</strong> identifique o documento de entrada como <strong>NF</strong> ou <strong>GRM</strong>.</li>
+                <li><strong>Manual ou Automático:</strong> escolha o endereço na mão ou deixe o WMS sugerir/alocar sozinho.</li>
+                <li><strong>Auditoria:</strong> grava automaticamente o operador ativo (${escapeHtml(getCurrentUserLabel())}).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+      lookupInboundProductByCode();
+      toggleInboundAddressMode();
+    }
+
+    function handleRegisterCatalogProduct(e) {
+      e.preventDefault();
+      const sku = (document.getElementById('cat-sku')?.value || '').trim().toUpperCase();
+      const name = (document.getElementById('cat-name')?.value || '').trim();
+      const maxPerPallet = Number(document.getElementById('cat-norm')?.value);
+
+      if (!sku || !name || !Number.isFinite(maxPerPallet) || maxPerPallet <= 0) {
+        showToast('Preencha código, descrição e norma de paletização válida.', 'error');
+        return;
+      }
+
+      const existing = getProduct(sku);
+      const item = {
+        sku,
+        name,
+        unit: existing ? existing.unit : 'UN',
+        requiresSerial: Boolean(existing && existing.requiresSerial),
+        maxPerPallet,
+        category: existing ? existing.category : 'Cadastrado'
+      };
+
+      const idx = state.products.findIndex(p => p.sku === sku);
+      if (idx >= 0) state.products[idx] = item;
+      else state.products.push(item);
+
+      saveState();
+      showToast(`Produto ${sku} salvo na base (Norma: ${maxPerPallet}/palete).`, 'success');
+      renderCurrentView();
+      const inbSku = document.getElementById('inb-sku');
+      if (inbSku) {
+        inbSku.value = sku;
+        lookupInboundProductByCode();
+      }
+    }
+
+    function lookupInboundProductByCode() {
+      const rawSku = (document.getElementById('inb-sku')?.value || '').trim().toUpperCase();
+      const feedback = document.getElementById('inb-product-feedback');
+      const badge = document.getElementById('inb-serial-badge');
+
+      if (!rawSku) {
+        if (feedback) {
+          feedback.textContent = 'Digite o código para puxar a descrição e norma cadastradas.';
+          feedback.className = 'mt-1.5 text-[11px] font-medium text-slate-500';
+        }
+        if (badge) {
+          badge.textContent = '';
+          badge.className = 'text-[11px] font-mono font-bold';
+        }
+        return;
+      }
+
+      const prod = getProduct(rawSku);
+      if (!prod) {
+        if (feedback) {
+          feedback.textContent = `Código "${rawSku}" não encontrado na base. Cadastre o produto primeiro acima antes de lançar a entrada.`;
+          feedback.className = 'mt-1.5 text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5';
+        }
+        if (badge) {
+          badge.textContent = 'PRODUTO NÃO CADASTRADO';
+          badge.className = 'text-[11px] font-mono font-bold text-rose-600';
+        }
+        return;
+      }
+
+      if (feedback) {
+        feedback.textContent = `${prod.name} • Norma máx: ${prod.maxPerPallet} ${prod.unit}/palete`;
+        feedback.className = 'mt-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5';
+      }
+      if (badge) {
+        if (prod.requiresSerial) {
+          badge.textContent = 'SÉRIE OBRIGATÓRIA';
+          badge.className = 'text-[11px] font-mono font-bold text-rose-600';
+        } else {
+          badge.textContent = 'SÉRIE OPCIONAL / N/A';
+          badge.className = 'text-[11px] font-mono font-bold text-slate-500';
+        }
+      }
+      refreshInboundAutoSuggestion();
+    }
+
+    function toggleInboundAddressMode() {
+      const isAuto = Boolean(document.getElementById('inb-mode-auto')?.checked);
+      const locSelect = document.getElementById('inb-loc');
+      const preview = document.getElementById('inb-auto-preview');
+      if (!locSelect || !preview) return;
+
+      locSelect.disabled = isAuto;
+      locSelect.classList.toggle('bg-slate-100', isAuto);
+      locSelect.classList.toggle('text-slate-500', isAuto);
+      preview.classList.toggle('hidden', !isAuto);
+
+      if (isAuto) {
+        refreshInboundAutoSuggestion();
+      }
+    }
+
+    function refreshInboundAutoSuggestion(forceSelectInDropdown = false) {
+      const sku = document.getElementById('inb-sku')?.value;
+      const qty = Math.max(1, Number(document.getElementById('inb-qty')?.value) || 1);
+      const isAuto = Boolean(document.getElementById('inb-mode-auto')?.checked);
+      const locSelect = document.getElementById('inb-loc');
+      const preview = document.getElementById('inb-auto-preview');
+      if (!sku || !locSelect) return;
+
+      const suggested = findAutoLocationForItem(sku, qty);
+      if (suggested && (isAuto || forceSelectInDropdown)) {
+        locSelect.value = suggested;
+      }
+
+      if (preview && isAuto) {
+        if (suggested) {
+          preview.textContent = `Alocação automática sugerida para ${qty} un de ${sku}: ${suggested}`;
+          preview.className = 'mt-1.5 text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5';
+        } else {
+          preview.textContent = `Nenhum endereço livre/compatível encontrado para ${qty} un de ${sku}.`;
+          preview.className = 'mt-1.5 text-[11px] font-mono text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5';
+        }
+      }
+    }
+
+    function handleInboundSubmit(e) {
+      e.preventDefault();
+      const sku = (document.getElementById('inb-sku')?.value || '').trim().toUpperCase();
+      const prod = getProduct(sku);
+      if (!prod) {
+        showToast(`Produto "${sku}" não está registrado. Cadastre o produto primeiro antes de dar entrada.`, 'error');
+        document.getElementById('cat-sku')?.focus();
+        return;
+      }
+
+      const isAuto = Boolean(document.getElementById('inb-mode-auto')?.checked);
+      const qty = Number(document.getElementById('inb-qty').value);
+      const status = document.getElementById('inb-status').value;
+      const docType = document.getElementById('inb-doc-type')?.value || 'NF';
+      const note = document.getElementById('inb-note').value.trim();
+      const serials = parseSerials(document.getElementById('inb-serials').value);
+
+      if (!Number.isFinite(qty) || qty <= 0) {
+        showToast('Informe uma quantidade válida maior que zero.', 'error');
+        return;
+      }
+
+      const loc = isAuto
+        ? findAutoLocationForItem(sku, qty)
+        : document.getElementById('inb-loc').value;
+
+      if (!loc) {
+        showToast('Não há endereço livre e compatível com a norma para endereçar automaticamente.', 'error');
+        return;
+      }
+
+      const normCheck = validatePalletNorm(sku, loc, qty);
+      if (!normCheck.ok) {
+        showToast(normCheck.msg, 'error');
+        return;
+      }
+
+      const usedSet = getAllUsedSerials();
+
+      if (prod && prod.requiresSerial) {
+        if (serials.length !== qty) {
+          showToast(`Este SKU exige ${qty} número(s) de série (informados: ${serials.length}).`, 'error');
+          return;
+        }
+        const localSet = new Set();
+        for (const sn of serials) {
+          if (localSet.has(sn)) {
+            showToast(`Número de série duplicado na entrada: ${sn}`, 'error');
+            return;
+          }
+          if (usedSet.has(sn)) {
+            showToast(`Número de série já ativo no estoque: ${sn}`, 'error');
+            return;
+          }
+          localSet.add(sn);
+        }
+      } else if (serials.length > 0 && serials.length !== qty) {
+        showToast(`Se informar seriais, informe exatamente ${qty} série(s).`, 'error');
+        return;
+      }
+
+      const docSummary = note ? `${docType}: ${note}` : `${docType} • Entrada LOG 603 WMS`;
+
+      upsertLot({ sku, location: loc, qty, status, serials });
+      addHistoryEntry({
+        type: 'ENTRADA',
+        sku,
+        fromLoc: '-',
+        toLoc: loc,
+        qty,
+        statusAfter: status,
+        serials,
+        note: `${docSummary} (${isAuto ? 'Auto' : 'Manual'})`
+      });
+
+      saveState();
+      showToast(`Entrada de ${qty} ${prod ? prod.unit : 'UN'} de ${sku} em ${loc} (${status}) concluída${isAuto ? ' automaticamente' : ''}.`, 'success');
+      setView('map');
+    }
+
+    function renderMoveStatusView(container) {
+      if (state.lots.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Não há lotes em estoque para movimentar ou alterar status.</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <form onsubmit="handleTransferSubmit(event)" class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900">Transferir Lote entre Endereços</h3>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Lote de Origem</label>
+              <select id="trf-lot" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono bg-white">
+                ${state.lots.map(l => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.location)} • ${escapeHtml(l.sku)} • ${l.qty} un (${escapeHtml(l.status)})</option>`).join('')}
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Endereço Destino</label>
+                <select id="trf-dest" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono bg-white">
+                  ${state.locations.map(l => `<option value="${escapeHtml(l.code)}" ${l.blocked ? 'disabled' : ''}>${escapeHtml(l.code)} ${l.blocked ? '[BLOQUEADO]' : ''}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Quantidade a Transferir</label>
+                <input id="trf-qty" type="number" min="1" value="1" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono" />
+              </div>
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+              Executar Transferência
+            </button>
+          </form>
+
+          <form onsubmit="handleStatusChangeSubmit(event)" class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900">Alterar Status do Lote</h3>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Lote Selecionado</label>
+              <select id="sts-lot" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono bg-white">
+                ${state.lots.map(l => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.location)} • ${escapeHtml(l.sku)} • ${l.qty} un (Atual: ${escapeHtml(l.status)})</option>`).join('')}
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Novo Status</label>
+                <select id="sts-new" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono bg-white">
+                  ${ALL_STATUSES.map(st => `<option value="${st}">${st} — ${STATUS_DEFS[st].short}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Quantidade (parcial ou total)</label>
+                <input id="sts-qty" type="number" min="1" value="1" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono" />
+              </div>
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition">
+              Aplicar Novo Status
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    function handleTransferSubmit(e) {
+      e.preventDefault();
+      const lotId = document.getElementById('trf-lot').value;
+      const destLoc = document.getElementById('trf-dest').value;
+      const qty = Number(document.getElementById('trf-qty').value);
+
+      const lot = state.lots.find(l => l.id === lotId);
+      if (!lot) return;
+      if (lot.location === destLoc) {
+        showToast('Escolha um endereço de destino diferente da origem.', 'error');
+        return;
+      }
+      if (!Number.isFinite(qty) || qty <= 0 || qty > Number(lot.qty)) {
+        showToast(`Quantidade inválida. Saldo disponível no lote: ${lot.qty}.`, 'error');
+        return;
+      }
+
+      const normCheck = validatePalletNorm(lot.sku, destLoc, qty);
+      if (!normCheck.ok) {
+        showToast(normCheck.msg, 'error');
+        return;
+      }
+
+      const movedSerials = (lot.serials || []).slice(0, qty);
+      lot.serials = (lot.serials || []).slice(qty);
+      lot.qty = Number(lot.qty) - qty;
+      lot.updatedAt = new Date().toLocaleString('pt-BR');
+
+      const fromLoc = lot.location;
+      cleanEmptyLots();
+
+      upsertLot({
+        sku: lot.sku,
+        location: destLoc,
+        qty,
+        status: lot.status,
+        serials: movedSerials
+      });
+
+      addHistoryEntry({
+        type: 'TRANSFERENCIA',
+        sku: lot.sku,
+        fromLoc,
+        toLoc: destLoc,
+        qty,
+        statusAfter: lot.status,
+        serials: movedSerials,
+        note: `Transferência entre endereços (${lot.status})`
+      });
+
+      saveState();
+      showToast(`Transferido ${qty} de ${lot.sku} de ${fromLoc} para ${destLoc}.`, 'success');
+      renderCurrentView();
+    }
+
+    function handleStatusChangeSubmit(e) {
+      e.preventDefault();
+      const lotId = document.getElementById('sts-lot').value;
+      const newStatus = document.getElementById('sts-new').value;
+      const qty = Number(document.getElementById('sts-qty').value);
+
+      const lot = state.lots.find(l => l.id === lotId);
+      if (!lot) return;
+      if (lot.status === newStatus) {
+        showToast('O lote já possui este status.', 'warning');
+        return;
+      }
+      if (!Number.isFinite(qty) || qty <= 0 || qty > Number(lot.qty)) {
+        showToast(`Quantidade inválida. Saldo disponível no lote: ${lot.qty}.`, 'error');
+        return;
+      }
+
+      const changedSerials = (lot.serials || []).slice(0, qty);
+      lot.serials = (lot.serials || []).slice(qty);
+      lot.qty = Number(lot.qty) - qty;
+      lot.updatedAt = new Date().toLocaleString('pt-BR');
+
+      cleanEmptyLots();
+
+      upsertLot({
+        sku: lot.sku,
+        location: lot.location,
+        qty,
+        status: newStatus,
+        serials: changedSerials
+      });
+
+      addHistoryEntry({
+        type: 'TROCA_STATUS',
+        sku: lot.sku,
+        fromLoc: lot.location,
+        toLoc: lot.location,
+        qty,
+        statusAfter: newStatus,
+        serials: changedSerials,
+        note: `Status alterado para ${newStatus}`
+      });
+
+      saveState();
+      showToast(`Status de ${qty} de ${lot.sku} em ${lot.location} atualizado para ${newStatus}.`, 'success');
+      renderCurrentView();
+    }
+
+    function renderPickingView(container) {
+      const availableLots = state.lots.filter(l => Number(l.qty) > 0 && !['MPC', 'MNC', 'MPQ'].includes(l.status));
+      const draftTotal = state.draftPicking.reduce((s, item) => s + Number(item.qty), 0);
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-4 h-fit">
+            <h3 class="text-base font-extrabold text-slate-900">Adicionar Item à Picking List</h3>
+            <p class="text-xs text-slate-500">Lotes em <strong>MPC</strong> (conferência), <strong>MNC</strong> (não conforme) e <strong>MPQ</strong> (quarentena) ficam bloqueados na separação padrão.</p>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Lote Disponível</label>
+              <select id="pck-lot" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono bg-white">
+                ${availableLots.length === 0
+                  ? '<option value="">Sem lotes liberados</option>'
+                  : availableLots.map(l => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.location)} • ${escapeHtml(l.sku)} • ${l.qty} un (${escapeHtml(l.status)})</option>`).join('')
+                }
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Quantidade a Separar</label>
+              <input id="pck-qty" type="number" min="1" value="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono" />
+            </div>
+
+            <button type="button" onclick="addDraftPickingItem()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+              + Incluir na Folha A4
+            </button>
+          </div>
+
+          <div class="lg:col-span-7 space-y-3">
+            <div class="no-print bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-semibold text-slate-700">
+                Itens na Picking List: <strong class="font-mono">${state.draftPicking.length}</strong> linha(s) • <strong class="font-mono">${draftTotal}</strong> un/vol
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="clearDraftPicking()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                  Limpar
+                </button>
+                <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">
+                  🖨 Imprimir A4
+                </button>
+                <button type="button" onclick="confirmPickingExpedition()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
+                  Confirmar Baixa
+                </button>
+              </div>
+            </div>
+
+            <div id="print-area" class="bg-white rounded-2xl border border-slate-300 p-6 shadow-xs space-y-4">
+              <div class="border-b-2 border-slate-900 pb-3 flex items-start justify-between gap-4">
+                <div>
+                  <div class="text-[10px] font-mono font-extrabold uppercase text-slate-500">LOG 603 WMS • FOLHA DE SEPARAÇÃO A4</div>
+                  <h3 class="text-lg font-black text-slate-900">PICKING LIST DE EXPEDIÇÃO</h3>
+                </div>
+                <div class="text-right text-[11px] font-mono">
+                  <div class="font-bold">Emissor: ${escapeHtml(getCurrentUserLabel())}</div>
+                  <div class="text-slate-500">${new Date().toLocaleString('pt-BR')}</div>
+                </div>
+              </div>
+
+              ${state.draftPicking.length === 0 ? `
+                <div class="py-10 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
+                  Adicione itens à esquerda para gerar a Picking List roteirizada por endereço.
+                </div>
+              ` : `
+                <div class="overflow-x-auto">
+                  <table class="w-full border-collapse border border-slate-800 text-xs">
+                    <thead>
+                      <tr class="bg-slate-900 text-white text-[10px] uppercase">
+                        <th class="p-2 border border-slate-800 text-left">Endereço</th>
+                        <th class="p-2 border border-slate-800 text-left">SKU / Descrição / Seriais</th>
+                        <th class="p-2 border border-slate-800 text-center">Status</th>
+                        <th class="p-2 border border-slate-800 text-right">Qtd</th>
+                        <th class="p-2 border border-slate-800 text-center">OK</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${[...state.draftPicking].sort((a, b) => a.location.localeCompare(b.location)).map(item => `
+                        <tr class="align-top">
+                          <td class="p-2 border border-slate-800 font-mono font-extrabold">${escapeHtml(item.location)}</td>
+                          <td class="p-2 border border-slate-800">
+                            <div class="font-mono font-bold">${escapeHtml(item.sku)}</div>
+                            <div class="text-[11px] text-slate-600">${escapeHtml(item.name)}</div>
+                            ${item.serials && item.serials.length ? `<div class="mt-1 font-mono text-[10px] text-slate-700">SNs: ${item.serials.map(escapeHtml).join(', ')}</div>` : ''}
+                          </td>
+                          <td class="p-2 border border-slate-800 text-center font-mono font-bold">${escapeHtml(item.status)}</td>
+                          <td class="p-2 border border-slate-800 text-right font-mono font-extrabold">${item.qty}</td>
+                          <td class="p-2 border border-slate-800 text-center">☐</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addDraftPickingItem() {
+      const lotId = document.getElementById('pck-lot')?.value;
+      const qty = Number(document.getElementById('pck-qty')?.value);
+      const lot = state.lots.find(l => l.id === lotId);
+      if (!lot) {
+        showToast('Selecione um lote válido para separar.', 'error');
+        return;
+      }
+      if (!Number.isFinite(qty) || qty <= 0 || qty > Number(lot.qty)) {
+        showToast(`Quantidade inválida. Saldo do lote: ${lot.qty}.`, 'error');
+        return;
+      }
+
+      const alreadyDraftQty = state.draftPicking
+        .filter(d => d.lotId === lot.id)
+        .reduce((s, d) => s + Number(d.qty), 0);
+
+      if (alreadyDraftQty + qty > Number(lot.qty)) {
+        showToast(`Quantidade excede o saldo restante deste lote (${lot.qty - alreadyDraftQty} disponível).`, 'error');
+        return;
+      }
+
+      const prod = getProduct(lot.sku);
+      const allocatedSerials = (lot.serials || []).slice(alreadyDraftQty, alreadyDraftQty + qty);
+
+      state.draftPicking.push({
+        lotId: lot.id,
+        sku: lot.sku,
+        name: prod ? prod.name : lot.sku,
+        location: lot.location,
+        status: lot.status,
+        qty,
+        serials: allocatedSerials
+      });
+
+      saveState();
+      showToast(`Adicionado ${qty} de ${lot.sku} (${lot.location}) à Picking List.`, 'success');
+      renderCurrentView();
+    }
+
+    function clearDraftPicking() {
+      state.draftPicking = [];
+      saveState();
+      renderCurrentView();
+    }
+
+    function confirmPickingExpedition() {
+      if (state.draftPicking.length === 0) {
+        showToast('A Picking List está vazia.', 'warning');
+        return;
+      }
+
+      for (const item of state.draftPicking) {
+        const lot = state.lots.find(l => l.id === item.lotId);
+        if (!lot || Number(lot.qty) < Number(item.qty)) {
+          showToast(`Saldo insuficiente para dar baixa no lote ${item.sku} em ${item.location}.`, 'error');
+          return;
+        }
+      }
+
+      for (const item of state.draftPicking) {
+        const lot = state.lots.find(l => l.id === item.lotId);
+        const outSerials = (lot.serials || []).slice(0, item.qty);
+        lot.serials = (lot.serials || []).slice(item.qty);
+        lot.qty = Number(lot.qty) - Number(item.qty);
+        lot.updatedAt = new Date().toLocaleString('pt-BR');
+
+        addHistoryEntry({
+          type: 'SAIDA_EXPEDICAO',
+          sku: item.sku,
+          fromLoc: item.location,
+          toLoc: 'EXPEDIÇÃO',
+          qty: item.qty,
+          statusAfter: item.status,
+          serials: outSerials,
+          note: 'Baixa via Picking List A4'
+        });
+      }
+
+      cleanEmptyLots();
+      state.draftPicking = [];
+      saveState();
+      showToast('Expedição confirmada e saldos baixados no estoque.', 'success');
+      renderCurrentView();
+    }
+
+    function renderStockView(container) {
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-base font-extrabold text-slate-900">Estoque Detalhado por Lote e Número de Série</h3>
+            <input id="stock-filter" type="text" oninput="filterStockTable()" placeholder="Filtrar SKU, endereço, status ou serial..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm w-72" />
+          </div>
+
+          <div class="overflow-x-auto">
+            <table id="stock-table" class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                  <th class="py-2.5 px-3">Endereço</th>
+                  <th class="py-2.5 px-3">SKU</th>
+                  <th class="py-2.5 px-3">Descrição</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3 text-right">Qtd</th>
+                  <th class="py-2.5 px-3">Números de Série</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${state.lots.map(l => {
+                  const prod = getProduct(l.sku);
+                  const st = STATUS_DEFS[l.status] || { badge: 'bg-slate-100 text-slate-800', short: l.status };
+                  const snText = (l.serials || []).join(', ');
+                  return `
+                    <tr data-stock-row="1" data-stock-search="${escapeHtml((l.location + ' ' + l.sku + ' ' + (prod ? prod.name : '') + ' ' + l.status + ' ' + snText).toLowerCase())}">
+                      <td class="py-2.5 px-3 font-mono font-bold text-slate-900">${escapeHtml(l.location)}</td>
+                      <td class="py-2.5 px-3 font-mono font-bold text-amber-700">${escapeHtml(l.sku)}</td>
+                      <td class="py-2.5 px-3 text-slate-700">${escapeHtml(prod ? prod.name : '')}</td>
+                      <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md font-mono font-bold border ${st.badge}">${escapeHtml(l.status)}</span></td>
+                      <td class="py-2.5 px-3 text-right font-mono font-extrabold">${l.qty} ${escapeHtml(prod ? prod.unit : 'UN')}</td>
+                      <td class="py-2.5 px-3 font-mono text-[11px] text-slate-600">${snText ? escapeHtml(snText) : '<span class="text-slate-400 font-sans italic">—</span>'}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function filterStockTable() {
+      const q = (document.getElementById('stock-filter')?.value || '').trim().toLowerCase();
+      document.querySelectorAll('[data-stock-row="1"]').forEach(row => {
+        const hay = row.getAttribute('data-stock-search') || '';
+        row.classList.toggle('hidden', Boolean(q) && !hay.includes(q));
+      });
+    }
+
+    function renderHistoryView(container) {
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Histórico Completo de Movimentações (Kardex)</h3>
+              <p class="text-xs text-slate-500">Registra data/hora, tipo, SKU, endereços, quantidade, status e usuário responsável.</p>
+            </div>
+            <button type="button" onclick="exportHistoryCSV()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+              Exportar CSV
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                  <th class="py-2.5 px-3">Data/Hora</th>
+                  <th class="py-2.5 px-3">Tipo</th>
+                  <th class="py-2.5 px-3">SKU</th>
+                  <th class="py-2.5 px-3">Origem → Destino</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3 text-right">Qtd</th>
+                  <th class="py-2.5 px-3">Usuário</th>
+                  <th class="py-2.5 px-3">Observação</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${state.history.map(h => `
+                  <tr>
+                    <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500 whitespace-nowrap">${escapeHtml(h.timestamp)}</td>
+                    <td class="py-2.5 px-3 font-mono font-bold text-slate-900">${escapeHtml(h.type)}</td>
+                    <td class="py-2.5 px-3 font-mono font-bold text-amber-700">${escapeHtml(h.sku)}</td>
+                    <td class="py-2.5 px-3 font-mono text-[11px]">${escapeHtml(h.fromLoc)} → ${escapeHtml(h.toLoc)}</td>
+                    <td class="py-2.5 px-3 font-mono font-bold">${escapeHtml(h.statusAfter)}</td>
+                    <td class="py-2.5 px-3 text-right font-mono font-extrabold">${h.qty}</td>
+                    <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(h.user || '-')}</td>
+                    <td class="py-2.5 px-3 text-slate-600">${escapeHtml(h.note || '')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function exportHistoryCSV() {
+      const headers = ['ID', 'DataHora', 'Tipo', 'SKU', 'Origem', 'Destino', 'Quantidade', 'Status', 'Usuario', 'Observacao'];
+      const rows = state.history.map(h => [
+        h.id, h.timestamp, h.type, h.sku, h.fromLoc, h.toLoc, h.qty, h.statusAfter, h.user || '', h.note || ''
+      ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'log603-kardex.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Histórico exportado em CSV.', 'success');
+    }
+
+    function renderUsersView(container) {
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form onsubmit="handleAddUser(event)" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 space-y-4 h-fit">
+            <h3 class="text-base font-extrabold text-slate-900">Cadastrar Novo Operador</h3>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Matrícula</label>
+              <input id="usr-badge" type="text" required placeholder="Ex.: OP-105" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo</label>
+              <input id="usr-name" type="text" required placeholder="Ex.: Lucas Ferreira" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Função</label>
+                <select id="usr-role" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="Operador">Operador</option>
+                  <option value="Conferente">Conferente</option>
+                  <option value="Supervisor">Supervisor</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">PIN</label>
+                <input id="usr-pin" type="text" maxlength="6" value="1234" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition">
+              Salvar Operador
+            </button>
+          </form>
+
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+            <h3 class="text-base font-extrabold text-slate-900">Operadores Cadastrados</h3>
+            <div class="space-y-2.5">
+              ${state.users.map(u => {
+                const label = `${u.badge} — ${u.name}`;
+                const movCount = state.history.filter(h => h.user === label).length;
+                return `
+                  <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                    <div>
+                      <div class="font-bold text-slate-900 text-sm">${escapeHtml(u.name)} <span class="text-xs font-mono text-slate-500">(${escapeHtml(u.badge)})</span></div>
+                      <div class="text-xs text-slate-500">${escapeHtml(u.role)} • ${movCount} registro(s) no histórico</div>
+                    </div>
+                    <button type="button" onclick="quickSwitchUser('${escapeHtml(u.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-white text-xs font-bold transition">
+                      Ativar Sessão
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleAddUser(e) {
+      e.preventDefault();
+      const badge = document.getElementById('usr-badge').value.trim().toUpperCase();
+      const name = document.getElementById('usr-name').value.trim();
+      const role = document.getElementById('usr-role').value;
+      const pin = document.getElementById('usr-pin').value.trim() || '1234';
+
+      if (!badge || !name) return;
+      if (state.users.some(u => u.badge.toUpperCase() === badge)) {
+        showToast(`Já existe um operador com a matrícula ${badge}.`, 'error');
+        return;
+      }
+
+      const newUser = {
+        id: 'USR-' + Date.now(),
+        badge,
+        name,
+        role,
+        pin,
+        active: true
+      };
+      state.users.push(newUser);
+      state.currentUser = newUser;
+      saveState();
+      updateUserChrome();
+      showToast(`Operador ${badge} — ${name} cadastrado e ativado.`, 'success');
+      renderCurrentView();
+    }
+
+    function quickSwitchUser(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      state.currentUser = u;
+      saveState();
+      updateUserChrome();
+      showToast(`Operador ativo: ${u.badge} — ${u.name}.`, 'success');
+      renderCurrentView();
+    }
+
+    function renderMasterImportView(container) {
+      const sampleLocCsv = state.locations.map(l =>
+        `${l.code},${l.block || ''},${l.street || ''},${l.building || ''},${l.floor || ''},${l.apt || ''}`
+      ).join('\n');
+      const sampleProdCsv = state.products.map(p => `${p.sku},${p.name},${p.unit},${p.requiresSerial ? 'sim' : 'nao'},${p.maxPerPallet}`).join('\n');
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-mono font-extrabold uppercase tracking-wider text-amber-600">LANÇAMENTO EM GRADE (ATÉ 30 LINHAS)</span>
+              <h3 class="text-base font-extrabold text-slate-900">Subir Itens por Campos Específicos (30 Linhas por Vez)</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="fillBulkGridSample()" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-bold text-slate-700">
+                Preencher Exemplo
+              </button>
+              <button type="button" onclick="clearBulkGridRows()" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-bold text-slate-700">
+                Limpar Grade
+              </button>
+              <button type="button" onclick="importBulkItemsGrid()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold shadow-xs transition">
+                ↑ Subir Itens Preenchidos
+              </button>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-600">
+            Preencha cada coluna diretamente (ou cole uma seleção de até 30 linhas do Excel a partir de qualquer célula da grade). Se deixar <strong>Endereço</strong> em branco, o sistema escolhe automaticamente uma posição livre válida.
+          </p>
+
+          <div class="overflow-x-auto max-h-[520px] border border-slate-200 rounded-xl">
+            <table id="bulk-items-grid" class="w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 z-10 bg-slate-900 text-white text-[10px] uppercase tracking-wider">
+                <tr>
+                  <th class="py-2.5 px-2.5 text-center w-12">#</th>
+                  <th class="py-2.5 px-2.5 min-w-[155px]">Código do Produto</th>
+                  <th class="py-2.5 px-2.5 min-w-[230px]">Descrição</th>
+                  <th class="py-2.5 px-2.5 w-28">Quantidade</th>
+                  <th class="py-2.5 px-2.5 w-36">Norma Paletização</th>
+                  <th class="py-2.5 px-2.5 w-32">Status</th>
+                  <th class="py-2.5 px-2.5 w-36">Endereço (Opcional)</th>
+                </tr>
+              </thead>
+              <tbody id="bulk-grid-tbody" class="divide-y divide-slate-200 bg-white">
+                ${buildBulkGridRowsHtml(30)}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-extrabold text-slate-900">Planilha de Endereços (LOG 603)</h3>
+              <span class="text-xs font-mono font-bold text-amber-700">${state.locations.length} posições</span>
+            </div>
+            <p class="text-xs text-slate-500">Colunas: <code class="font-mono">ENDEREÇO,BLOCO,RUA,PRÉDIO,ANDAR,APTO</code> (ex.: <code class="font-mono">A-A1-01-1-01,A,A1,1,1,1</code>)</p>
+            <textarea id="csv-locations" rows="9" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">${escapeHtml(sampleLocCsv)}</textarea>
+            <button type="button" onclick="importLocationsCSV()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
+              Atualizar Endereços do Galpão
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900">Planilha de Produtos & Norma de Paletização</h3>
+            <p class="text-xs text-slate-500">Formato por linha: <code class="font-mono">sku,descricao,unidade,exige_serie(sim/nao),max_por_palete</code></p>
+            <textarea id="csv-products" rows="9" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">${escapeHtml(sampleProdCsv)}</textarea>
+            <button type="button" onclick="importProductsCSV()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">
+              Atualizar Produtos e Normas
+            </button>
+          </div>
+        </div>
+      `;
+
+      bindBulkGridPaste();
+    }
+
+    function buildBulkGridRowsHtml(count = 30) {
+      const statusOptions = ALL_STATUSES
+        .map(st => `<option value="${st}">${st} — ${STATUS_DEFS[st].short}</option>`)
+        .join('');
+
+      let html = '';
+      for (let i = 0; i < count; i++) {
+        html += `
+          <tr data-grid-row="${i}" class="hover:bg-amber-50/30">
+            <td class="p-1.5 text-center font-mono text-[11px] text-slate-400 font-bold">${String(i + 1).padStart(2, '0')}</td>
+            <td class="p-1.5">
+              <input type="text" data-col="sku" placeholder="Ex.: ONT-AX3000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:border-amber-500 focus:outline-none" />
+            </td>
+            <td class="p-1.5">
+              <input type="text" data-col="name" placeholder="Descrição do produto" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:border-amber-500 focus:outline-none" />
+            </td>
+            <td class="p-1.5">
+              <input type="number" min="1" step="1" data-col="qty" placeholder="Qtd" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:border-amber-500 focus:outline-none" />
+            </td>
+            <td class="p-1.5">
+              <input type="number" min="1" step="1" data-col="norm" placeholder="Máx/palete" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:border-amber-500 focus:outline-none" />
+            </td>
+            <td class="p-1.5">
+              <select data-col="status" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs bg-white focus:border-amber-500 focus:outline-none">
+                ${statusOptions}
+              </select>
+            </td>
+            <td class="p-1.5">
+              <input type="text" data-col="loc" placeholder="Auto ou A-A1-01-1-01" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs uppercase focus:border-amber-500 focus:outline-none" />
+            </td>
+          </tr>
+        `;
+      }
+      return html;
+    }
+
+    function bindBulkGridPaste() {
+      const tbody = document.getElementById('bulk-grid-tbody');
+      if (!tbody) return;
+      const cols = ['sku', 'name', 'qty', 'norm', 'status', 'loc'];
+
+      tbody.addEventListener('paste', (e) => {
+        const target = e.target.closest('input, select');
+        if (!target) return;
+        const row = target.closest('tr[data-grid-row]');
+        if (!row) return;
+
+        const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+        if (!text.includes('\t') && !text.includes('\n')) return;
+
+        e.preventDefault();
+        const startRowIdx = Number(row.getAttribute('data-grid-row')) || 0;
+        const startColIdx = Math.max(0, cols.indexOf(target.getAttribute('data-col')));
+        const pastedLines = text.split(/\r?\n/).filter((l, idx, arr) => !(idx === arr.length - 1 && l === ''));
+        const allRows = Array.from(tbody.querySelectorAll('tr[data-grid-row]'));
+
+        pastedLines.forEach((line, rOffset) => {
+          const targetRow = allRows[startRowIdx + rOffset];
+          if (!targetRow) return;
+          const cells = line.split('\t');
+          cells.forEach((val, cOffset) => {
+            const colName = cols[startColIdx + cOffset];
+            if (!colName) return;
+            const field = targetRow.querySelector(`[data-col="${colName}"]`);
+            if (!field) return;
+            const cleanVal = val.trim();
+            if (colName === 'status') {
+              const upperSt = cleanVal.toUpperCase();
+              if (STATUS_DEFS[upperSt]) field.value = upperSt;
+            } else {
+              field.value = cleanVal;
+            }
+          });
+        });
+
+        showToast(`${Math.min(pastedLines.length, allRows.length - startRowIdx)} linha(s) coladas na grade.`, 'info');
+      });
+    }
+
+    function clearBulkGridRows() {
+      const rows = document.querySelectorAll('#bulk-grid-tbody tr[data-grid-row]');
+      rows.forEach(row => {
+        row.querySelectorAll('input').forEach(inp => { inp.value = ''; });
+        const sel = row.querySelector('select[data-col="status"]');
+        if (sel) sel.value = 'MPU';
+      });
+    }
+
+    function fillBulkGridSample() {
+      clearBulkGridRows();
+      const rows = Array.from(document.querySelectorAll('#bulk-grid-tbody tr[data-grid-row]'));
+      const demoRows = [
+        { sku: 'CABO-DROP-1FO-1KM', name: 'Cabo Drop Óptico 1 Fibra SM 1km', qty: 12, norm: 24, status: 'MPU', loc: 'A-A1-01-1-01' },
+        { sku: 'ONT-WIFI6-AX3000', name: 'ONU / ONT Dual Band Wi-Fi 6 AX3000', qty: 6, norm: 40, status: 'MPC', loc: '' },
+        { sku: 'SW-GER-24P-POE', name: 'Switch Gerenciável 24 Portas PoE+', qty: 4, norm: 15, status: 'MTR', loc: '' }
+      ];
+
+      demoRows.forEach((item, idx) => {
+        const r = rows[idx];
+        if (!r) return;
+        r.querySelector('[data-col="sku"]').value = item.sku;
+        r.querySelector('[data-col="name"]').value = item.name;
+        r.querySelector('[data-col="qty"]').value = item.qty;
+        r.querySelector('[data-col="norm"]').value = item.norm;
+        r.querySelector('[data-col="status"]').value = item.status;
+        r.querySelector('[data-col="loc"]').value = item.loc;
+      });
+    }
+
+    function importBulkItemsGrid() {
+      try {
+        const rows = Array.from(document.querySelectorAll('#bulk-grid-tbody tr[data-grid-row]'));
+        if (rows.length === 0) return;
+
+        let importedCount = 0;
+        const errors = [];
+
+        rows.forEach((row, idx) => {
+          const sku = (row.querySelector('[data-col="sku"]')?.value || '').trim().toUpperCase();
+          const nameInput = (row.querySelector('[data-col="name"]')?.value || '').trim();
+          const qtyRaw = (row.querySelector('[data-col="qty"]')?.value || '').trim();
+          const normRaw = (row.querySelector('[data-col="norm"]')?.value || '').trim();
+          const rawStatus = (row.querySelector('[data-col="status"]')?.value || 'MPU').trim().toUpperCase();
+          const explicitLoc = (row.querySelector('[data-col="loc"]')?.value || '').trim().toUpperCase();
+
+          const hasAnyValue = Boolean(sku || nameInput || qtyRaw || normRaw || explicitLoc);
+          if (!hasAnyValue) return;
+
+          if (!sku) {
+            errors.push(`Linha ${idx + 1}: informe o Código do produto.`);
+            return;
+          }
+
+          const qty = Number(qtyRaw.replace(',', '.'));
+          if (!Number.isFinite(qty) || qty <= 0) {
+            errors.push(`Linha ${idx + 1} (${sku}): quantidade inválida.`);
+            return;
+          }
+
+          const maxPerPallet = Number(normRaw.replace(',', '.'));
+          if (!Number.isFinite(maxPerPallet) || maxPerPallet <= 0) {
+            errors.push(`Linha ${idx + 1} (${sku}): norma de paletização inválida.`);
+            return;
+          }
+
+          if (!STATUS_DEFS[rawStatus]) {
+            errors.push(`Linha ${idx + 1} (${sku}): status "${rawStatus}" inválido.`);
+            return;
+          }
+
+          const existingProd = getProduct(sku);
+          const name = nameInput || (existingProd ? existingProd.name : sku);
+          const prodObj = {
+            sku,
+            name,
+            unit: existingProd ? existingProd.unit : 'UN',
+            requiresSerial: Boolean(existingProd && existingProd.requiresSerial),
+            maxPerPallet,
+            category: existingProd ? existingProd.category : 'Grade 30 Linhas'
+          };
+          const prodIdx = state.products.findIndex(p => p.sku === sku);
+          if (prodIdx >= 0) state.products[prodIdx] = prodObj;
+          else state.products.push(prodObj);
+
+          const targetLoc = explicitLoc || findAutoLocationForItem(sku, qty);
+          if (!targetLoc) {
+            errors.push(`Linha ${idx + 1} (${sku}): sem endereço livre compatível com a norma ${maxPerPallet}.`);
+            return;
+          }
+
+          const normCheck = validatePalletNorm(sku, targetLoc, qty);
+          if (!normCheck.ok) {
+            errors.push(`Linha ${idx + 1} (${sku}): ${normCheck.msg}`);
+            return;
+          }
+
+          upsertLot({
+            sku,
+            location: targetLoc,
+            qty,
+            status: rawStatus,
+            serials: []
+          });
+
+          addHistoryEntry({
+            type: 'ENTRADA_GRADE',
+            sku,
+            fromLoc: '-',
+            toLoc: targetLoc,
+            qty,
+            statusAfter: rawStatus,
+            serials: [],
+            note: `${name} • Norma máx: ${maxPerPallet}/palete`
+          });
+
+          importedCount++;
+        });
+
+        if (importedCount === 0 && errors.length === 0) {
+          showToast('Preencha ao menos uma linha antes de subir os itens.', 'warning');
+          return;
+        }
+
+        if (importedCount > 0) {
+          saveState();
+          renderCurrentView();
+          showToast(`${importedCount} item(ns) lançado(s) no estoque com sucesso.`, 'success');
+        }
+
+        if (errors.length > 0) {
+          showToast(`Pendências em algumas linhas: ${errors.slice(0, 2).join(' | ')}`, 'warning');
+        }
+      } catch (err) {
+        console.error('Erro ao subir grade de itens:', err);
+        showToast(`Erro ao processar a grade: ${err.message}`, 'error');
+      }
+    }
+
+    function importLocationsCSV() {
+      const raw = document.getElementById('csv-locations')?.value || '';
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) {
+        showToast('Nenhum endereço informado.', 'warning');
+        return;
+      }
+
+      const parsed = [];
+      for (const line of lines) {
+        if (/^(ENDERE[ÇC]O|CODIGO)/i.test(line)) continue;
+        const parts = line.split(/[,;\t]/).map(p => p.trim());
+        const code = (parts[0] || '').toUpperCase();
+        if (!code) continue;
+
+        const codeParts = code.split('-');
+        const block = (parts[1] || codeParts[0] || 'A').toUpperCase();
+        const street = (parts[2] || codeParts[1] || 'A1').toUpperCase();
+        const building = parts[3] || codeParts[2] || '1';
+        const floor = parts[4] || codeParts[3] || '1';
+        const apt = parts[5] || codeParts[4] || '1';
+        const blocked = /BLOQ/i.test(code) || /BLOQ/i.test(block) || /BLOQ/i.test(street);
+
+        parsed.push({
+          code,
+          block,
+          street,
+          building,
+          floor,
+          apt,
+          aisle: `BLOCO ${block} • RUA ${street}`,
+          level: `PRÉDIO ${building} • ANDAR ${floor} • APTO ${apt}`,
+          maxCapacity: 100,
+          blocked
+        });
+      }
+
+      if (parsed.length === 0) {
+        showToast('Não foi possível ler endereços válidos.', 'error');
+        return;
+      }
+
+      state.locations = parsed;
+      addHistoryEntry({
+        type: 'IMPORTACAO_END',
+        sku: '-',
+        fromLoc: '-',
+        toLoc: 'PLANTA',
+        qty: parsed.length,
+        statusAfter: 'MPU',
+        serials: [],
+        note: `Planilha de endereços atualizada (${parsed.length} posições)`
+      });
+      saveState();
+      showToast(`${parsed.length} endereço(s) importado(s) com sucesso.`, 'success');
+      setView('map');
+    }
+
+    function importProductsCSV() {
+      const raw = document.getElementById('csv-products')?.value || '';
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) {
+        showToast('Nenhum produto informado.', 'warning');
+        return;
+      }
+
+      const updated = [...state.products];
+      let count = 0;
+
+      for (const line of lines) {
+        if (/^sku/i.test(line)) continue;
+        const parts = line.split(/[,;\t]/).map(p => p.trim());
+        const sku = (parts[0] || '').toUpperCase();
+        if (!sku) continue;
+        const name = parts[1] || sku;
+        const unit = (parts[2] || 'UN').toUpperCase();
+        const requiresSerial = /^(sim|true|1|s)$/i.test(parts[3] || '');
+        const maxPerPallet = Math.max(1, Number(parts[4]) || 30);
+
+        const idx = updated.findIndex(p => p.sku === sku);
+        const item = { sku, name, unit, requiresSerial, maxPerPallet, category: 'Importado' };
+        if (idx >= 0) updated[idx] = item;
+        else updated.push(item);
+        count++;
+      }
+
+      state.products = updated;
+      addHistoryEntry({
+        type: 'IMPORTACAO_SKU',
+        sku: 'MULTI',
+        fromLoc: '-',
+        toLoc: 'CADASTRO',
+        qty: count,
+        statusAfter: 'MPU',
+        serials: [],
+        note: `Produtos e normas de paletização atualizados (${count} SKUs)`
+      });
+      saveState();
+      showToast(`${count} produto(s) atualizado(s) com norma de paletização.`, 'success');
+      renderCurrentView();
+    }
+
+    // Encontra automaticamente um endereço livre e não bloqueado para o item quando o endereço não é informado
+    function findAutoLocationForItem(sku, qty) {
+      for (const loc of state.locations) {
+        if (loc.blocked) continue;
+        const check = validatePalletNorm(sku, loc.code, qty);
+        if (check.ok) {
+          return loc.code;
+        }
+      }
+      return null;
+    }
+
+    // Processa o envio em lote de itens (Código, Descrição, Quantidade, Norma de Paletização, Status)
+    function importBulkItemsBatch() {
+      try {
+        const raw = document.getElementById('bulk-items-input')?.value || '';
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length === 0) {
+          showToast('Cole ou digite ao menos uma linha de item para subir.', 'warning');
+          return;
+        }
+
+        const usedSerials = getAllUsedSerials();
+        let importedCount = 0;
+        const errors = [];
+
+        for (let idx = 0; idx < lines.length; idx++) {
+          const line = lines[idx];
+          if (/^(CODIGO|SKU|C[ÓO]DIGO\s+DO\s+PRODUTO)/i.test(line)) continue;
+
+          const parts = line.split(/[,;\t|]/).map(p => p.trim());
+          const sku = (parts[0] || '').toUpperCase();
+          const name = parts[1] || sku;
+          const qty = Number(String(parts[2] ?? '').replace(',', '.'));
+          const maxPerPallet = Number(String(parts[3] ?? '').replace(',', '.'));
+          const rawStatus = (parts[4] || 'MPU').toUpperCase();
+          const explicitLoc = (parts[5] || '').toUpperCase();
+          const serials = parseSerials(parts.slice(6).join(','));
+
+          if (!sku) {
+            errors.push(`Linha ${idx + 1}: código do produto ausente.`);
+            continue;
+          }
+          if (!Number.isFinite(qty) || qty <= 0) {
+            errors.push(`Linha ${idx + 1} (${sku}): quantidade inválida (${parts[2] ?? ''}).`);
+            continue;
+          }
+          if (!Number.isFinite(maxPerPallet) || maxPerPallet <= 0) {
+            errors.push(`Linha ${idx + 1} (${sku}): norma de paletização inválida (${parts[3] ?? ''}).`);
+            continue;
+          }
+          if (!STATUS_DEFS[rawStatus]) {
+            errors.push(`Linha ${idx + 1} (${sku}): status "${rawStatus}" inválido. Use MPU, MPC, MPI, MPD, MPQ, MNC ou MTR.`);
+            continue;
+          }
+
+          const existingProd = getProduct(sku);
+          const requiresSerial = serials.length > 0 || Boolean(existingProd && existingProd.requiresSerial);
+
+          if (requiresSerial && serials.length > 0) {
+            if (serials.length !== qty) {
+              errors.push(`Linha ${idx + 1} (${sku}): quantidade (${qty}) difere do total de seriais (${serials.length}).`);
+              continue;
+            }
+            let dup = false;
+            const seenInLine = new Set();
+            for (const sn of serials) {
+              if (seenInLine.has(sn) || usedSerials.has(sn)) {
+                errors.push(`Linha ${idx + 1} (${sku}): número de série duplicado ou já existente (${sn}).`);
+                dup = true;
+                break;
+              }
+              seenInLine.add(sn);
+            }
+            if (dup) continue;
+          }
+
+          const prodObj = {
+            sku,
+            name,
+            unit: existingProd ? existingProd.unit : 'UN',
+            requiresSerial,
+            maxPerPallet,
+            category: existingProd ? existingProd.category : 'Lote Rápido'
+          };
+          const prodIdx = state.products.findIndex(p => p.sku === sku);
+          if (prodIdx >= 0) state.products[prodIdx] = prodObj;
+          else state.products.push(prodObj);
+
+          const targetLoc = explicitLoc || findAutoLocationForItem(sku, qty);
+          if (!targetLoc) {
+            errors.push(`Linha ${idx + 1} (${sku}): sem endereço disponível comportando ${qty} un na norma ${maxPerPallet}.`);
+            continue;
+          }
+
+          const normCheck = validatePalletNorm(sku, targetLoc, qty);
+          if (!normCheck.ok) {
+            errors.push(`Linha ${idx + 1} (${sku}): ${normCheck.msg}`);
+            continue;
+          }
+
+          upsertLot({ sku, location: targetLoc, qty, status: rawStatus, serials });
+          addHistoryEntry({
+            type: 'ENTRADA_LOTE',
+            sku,
+            fromLoc: '-',
+            toLoc: targetLoc,
+            qty,
+            statusAfter: rawStatus,
+            serials,
+            note: `${name} • Norma máx: ${maxPerPallet}/palete`
+          });
+          importedCount++;
+        }
+
+        if (importedCount > 0) {
+          saveState();
+          renderCurrentView();
+          showToast(`${importedCount} linha(s) importada(s) no estoque.`, 'success');
+        }
+        if (errors.length > 0) {
+          showToast(`Pendências: ${errors.slice(0, 2).join(' | ')}`, 'warning');
+        }
+      } catch (err) {
+        console.error('Erro ao importar lote:', err);
+        showToast(`Erro ao processar lote: ${err.message}`, 'error');
+      }
+    }
+
+    function triggerImportBackupJSON() {
+      const inp = document.getElementById('import-json-input');
+      if (!inp) return;
+      inp.value = '';
+      inp.click();
+    }
+
+    function handleImportBackupJSON(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          if (!parsed || typeof parsed !== 'object') {
+            showToast('Arquivo JSON inválido.', 'error');
+            return;
+          }
+
+          if (Array.isArray(parsed.users) && parsed.users.length > 0) state.users = parsed.users;
+          if (parsed.currentUser) state.currentUser = parsed.currentUser;
+          if (Array.isArray(parsed.locations) && parsed.locations.length > 0) state.locations = parsed.locations;
+          if (Array.isArray(parsed.products)) state.products = parsed.products;
+          if (Array.isArray(parsed.lots)) state.lots = parsed.lots;
+          if (Array.isArray(parsed.history)) state.history = parsed.history;
+          if (Array.isArray(parsed.pickingLists)) state.pickingLists = parsed.pickingLists;
+          if (Array.isArray(parsed.draftPicking)) state.draftPicking = parsed.draftPicking;
+
+          ensureSpreadsheetLocations();
+          saveState();
+          updateUserChrome();
+          renderCurrentView();
+          showToast(`Backup "${file.name}" importado com sucesso.`, 'success');
+        } catch (err) {
+          console.error('Erro ao importar JSON:', err);
+          showToast(`Falha ao ler o JSON: ${err.message}`, 'error');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function exportBackupJSON() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'log603-wms-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exportado.', 'success');
+    }
+
+    function resetDemoConfirm() {
+      localStorage.removeItem(STORAGE_KEY);
+      const fresh = getDefaultData();
+      Object.assign(state, fresh);
+      ensureSpreadsheetLocations();
+      saveState();
+      updateUserChrome();
+      setView('map');
+      showToast('Base do LOG 603 WMS restaurada com 1.132 endereços.', 'info');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateUserChrome();
+      setView('map');
+    });
+  </script>
+</body>
+</html>
