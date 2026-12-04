@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prévia Picking List A4 — LOG 603 WMS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background-color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
+    .a4-page { width: 100%; max-width: 794px; background: #ffffff; color: #0f172a; padding: 28px 32px; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.2); border-radius: 6px; }
+    @media print { body { background: #fff !important; } .no-print { display: none !important; } .a4-page { box-shadow: none !important; padding: 0 !important; } }
+  </style>
+</head>
+<body class="p-3 sm:p-6">
+  <div class="no-print max-w-[794px] mx-auto mb-3 flex items-center justify-between bg-slate-900 text-white px-4 py-2.5 rounded-lg">
+    <span class="text-xs sm:text-sm font-semibold"><strong class="text-amber-400">LOG 603 WMS</strong> — Prévia Rápida A4</span>
+    <button onclick="window.print()" class="px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Imprimir</button>
+  </div>
+  <main class="a4-page mx-auto space-y-4">
+    <div class="border-2 border-slate-900 p-4">
+      <div class="text-[10px] font-mono font-bold uppercase text-slate-500">LOG 603 WMS • PRÉVIA A4</div>
+      <h1 class="text-lg font-black">PICKING LIST — CONFERÊNCIA DE SEPARAÇÃO</h1>
+      <p class="text-xs text-slate-600 mt-1">Para gerar a Picking List com os saldos reais do seu estoque, use a aba <strong>Expedição & Picking List</strong> dentro do <a href="wms-pro.html" class="underline font-bold text-slate-900">wms-pro.html</a>.</p>
+    </div>
+  </main>
+</body>
+</html>

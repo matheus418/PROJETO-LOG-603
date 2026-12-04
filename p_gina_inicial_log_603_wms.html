@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LOG 603 WMS — Sistema de Gerenciamento de Armazém</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              dark: '#0b1120',
+              panel: '#111827',
+              accent: '#f59e0b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    .grid-pattern {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased">
+
+  <header class="sticky top-0 z-40 bg-slate-950/95 backdrop-blur border-b border-slate-800 text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="#topo" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-mono font-black text-sm flex items-center justify-center shadow-md group-hover:bg-amber-400 transition">
+          603
+        </div>
+        <div>
+          <div class="font-extrabold tracking-tight text-sm sm:text-base leading-none">LOG 603 WMS</div>
+          <div class="text-[11px] font-mono text-slate-400 mt-0.5">Controle de Armazém & Expedição</div>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+        <a href="#modulos" class="hover:text-amber-400 transition">Módulos</a>
+        <a href="#status" class="hover:text-amber-400 transition">Status (MPU–MTR)</a>
+        <a href="#fluxo" class="hover:text-amber-400 transition">Fluxo Operacional</a>
+        <a href="#acesso" class="hover:text-amber-400 transition">Acesso & Auditoria</a>
+      </nav>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <a href="picking-list-a4.html" class="hidden sm:inline-flex px-3.5 py-2 rounded-xl border border-slate-700 hover:border-slate-500 text-xs sm:text-sm font-semibold text-slate-200 transition">
+          Picking A4
+        </a>
+        <a href="wms-pro.html" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold shadow-sm transition">
+          Abrir WMS
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <section id="topo" class="relative bg-slate-950 text-white grid-pattern overflow-hidden border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-7 space-y-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-mono font-bold">
+          <span>●</span> 1.132 POSIÇÕES • NORMA DE PALETIZAÇÃO & SERIAIS
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+          Gestão completa de estoque, endereçamento e <span class="text-amber-400">Picking List A4</span> no LOG 603 WMS.
+        </h1>
+
+        <p class="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl">
+          Controle entradas, transferências, trocas de status e expedições com validação de capacidade por endereço, rastreabilidade de números de série, múltiplos lotes por SKU e identificação de qual operador executou cada ação.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a href="wms-pro.html" class="px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition">
+            Acessar Sistema LOG 603 WMS →
+          </a>
+          <a href="picking-list-a4.html" class="px-5 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm transition">
+            Ver Modelo Picking List A4
+          </a>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div>
+              <div class="text-xs font-mono text-slate-400">PLANTA & SALDO • VISÃO RÁPIDA</div>
+              <div class="font-bold text-white text-sm mt-0.5">Galpão LOG 603 — 1.132 Endereços</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-[11px] font-bold">
+              OPERACIONAL
+            </span>
+          </div>
+
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-mono font-bold text-amber-400">ONT-WIFI6-AX3000</span>
+              <span class="text-slate-400">Exige Nº de Série</span>
+            </div>
+            <div class="flex items-center justify-between text-xs bg-slate-900 px-3 py-2 rounded-lg border border-slate-800">
+              <span class="font-mono text-slate-200">A-A2-02-1-01</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[11px]">MPU</span>
+              <span class="font-mono font-bold text-white">5 UN</span>
+            </div>
+            <div class="flex items-center justify-between text-xs bg-slate-900 px-3 py-2 rounded-lg border border-slate-800">
+              <span class="font-mono text-slate-200">A-A2-02-1-02</span>
+              <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-mono font-bold text-[11px]">MPC</span>
+              <span class="font-mono font-bold text-white">3 UN</span>
+            </div>
+            <div class="flex items-center justify-between text-xs bg-slate-900 px-3 py-2 rounded-lg border border-slate-800">
+              <span class="font-mono text-slate-200">A-D2-42-1-01</span>
+              <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono font-bold text-[11px]">MNC</span>
+              <span class="font-mono font-bold text-white">2 UN</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="status" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+    <div class="max-w-3xl mb-8">
+      <div class="text-xs font-mono font-bold uppercase tracking-wider text-amber-600">Dicionário Operacional</div>
+      <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 mt-1">Status dos Materiais no Estoque</h2>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4"><span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-mono font-extrabold text-xs">MPU</span><div class="font-bold text-slate-900 text-sm mt-2">Material Pronto para Uso</div></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4"><span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 font-mono font-extrabold text-xs">MPC</span><div class="font-bold text-slate-900 text-sm mt-2">Material para Conferência</div></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4"><span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 font-mono font-extrabold text-xs">MPI</span><div class="font-bold text-slate-900 text-sm mt-2">Material para Instalação</div></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4"><span class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-800 font-mono font-extrabold text-xs">MPD</span><div class="font-bold text-slate-900 text-sm mt-2">Material para Descarte</div></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4"><span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-mono font-extrabold text-xs">MPQ</span><div class="font-bold text-slate-900 text-sm mt-2">Material para Quarentena</div></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4"><span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-mono font-extrabold text-xs">MNC</span><div class="font-bold text-slate-900 text-sm mt-2">Material Não Conforme</div></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:col-span-2"><span class="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 font-mono font-extrabold text-xs">MTR</span><div class="font-bold text-slate-900 text-sm mt-2">Material Triado</div></div>
+    </div>
+  </section>
+
+  <footer id="acesso" class="bg-slate-950 text-slate-400 py-8 border-t border-slate-800 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="font-mono font-bold text-slate-200">LOG 603 WMS • Sistema de Gerenciamento de Armazém</div>
+      <div class="flex items-center gap-5">
+        <a href="wms-pro.html" class="hover:text-amber-400 transition">Sistema WMS</a>
+        <a href="picking-list-a4.html" class="hover:text-amber-400 transition">Picking List A4</a>
+        <a href="previa-picking-list-a4.html" class="hover:text-amber-400 transition">Prévia A4</a>
+        <a href="enderecos-603.csv" class="hover:text-amber-400 transition">Planilha CSV</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
